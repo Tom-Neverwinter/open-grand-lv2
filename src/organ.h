@@ -1,7 +1,7 @@
 #pragma once
 // A theatre organ after the Conn Trinidad 553: two manuals, pedals, 36 tabs, Leslie and rhythm.
-// Citations [A], [B], [C] are scan IDs in docs/conn-audit.md. All refer to the
-// Conn Minuet 544 / Theatrette 552 Type 1 service manual. The 553 layout is
+// [p. N] is a printed page of the Conn Minuet 544 / Theatrette 552 Type 1 service manual.
+// docs/conn-sources.md lists every number with its page, its sum and how sure it is. The 553 layout is
 // inferred from the visual reference in README.md. No 553 circuit was verified.
 // MIDI assignments, DSP constants and fits are implementation choices unless cited.
 //
@@ -52,9 +52,9 @@ public:
         held[manual][m] = down;
         if (!down) return;
         // Audit P1: every pedal press retriggers, even above a held lower pedal.
-        // [A13] Q718/C721 describe the trigger separately from pitch selection.
+        // [p. 13] Q718/C721 describe the trigger separately from pitch selection.
         if (manual == 2) pluck = 1;
-        // [B06] routine check 9, Single Touch.
+        // [p. 22] routine check 9, Single Touch.
         // Each new key strikes all the held ones again, unless Single Touch is on.
         if (manual == 0 && !(on[SINGLE_TOUCH] && legato)) shot = 1;
     }
@@ -73,7 +73,7 @@ public:
     void render(float* out, int n) {
         float target[BUSES][128] = {};
         const bool repeating = on[TIBIA_REPEAT];
-        // [A12] C711/Q710 select the lowest pedal. Per-pitch release tails are a DSP approximation.
+        // [p. 12] C711/Q710 select the lowest pedal. Per-pitch release tails are a DSP approximation.
         const int foot = int(std::find(std::begin(held[2]), std::end(held[2]), true) - std::begin(held[2]));
         for (int i = 0; i < TABS; i++) if (on[i] && stops[i].bus != NONE) {
             const Stop& s = stops[i];
@@ -81,7 +81,7 @@ public:
                 if (!held[s.manual][m]) continue;
                 auto add = [&](int p) {
                     p = std::max(p, 12);
-                    // Foldback limits are model choices pending a 553 generator map.
+                    // [p. 5] Fig. 2, the 552's keying chart, folds down an octave above notes 85 and 73.
                     while (p > (s.bus == TIBIA ? 108 : 96)) p -= 12;  // the organ has no generators above these
                     float& to = target[s.bus][p];
                     to += s.gain * (s.bus < VOICES ? weight[s.bus][s.bus >= BANJO ? m : p] : 1);
@@ -96,7 +96,7 @@ public:
                 if (couples && on[s.manual ? ACCOMP_4 : SOLO_4]) add(m + s.offset + 12);
             }
         }
-        // [A06] bias and supply modulation. [C04] p. 23B gives 6.4 CPS with L+F.
+        // [p. 6] bias and supply modulation. [p. 23B] gives 6.4 CPS with L+F.
         // The tremolo bends all the generators: Light, Full, or both for fast and heavy. The speed of
         // both together is Conn's 6.4 Hz. The slow speed and the depths are estimates.
         float time[128], bent = 0, swell[128], again[128];
@@ -109,23 +109,25 @@ public:
             const float turn = bend * std::sin(TAU * sway);
             time[i] = bent += 1 + turn;
             swell[i] = 1 + 12 * turn;  // it modulates the supply of the generators too
-            repeat += 10 / rate;       // [B01] Q420/R511 shared 10 Hz maximum. Speed control omitted.
+            repeat += 10 / rate;       // [p. 17] Q420/R511 shared 10 Hz maximum. Speed control omitted.
             strum *= strummed;
             if (repeat >= 1) repeat -= 1, strum = 1;
             again[i] = strum;
         }
         for (auto& bus : mix) std::fill(bus, bus + n, 0.f);
         float direct[128] = {}, rotor[128] = {};
-        // [A04, A07-A09] lowest tibia octave directly keyed, others use Fig. 7.
-        // [C05] p. 24A tests 11-14: blocking voltages 0/+20/+14/-30 V.
-        // [A08-A09] give +30/+80 V drives and a 24 V clamp circuit. The 28 V
+        // [p. 7] lowest tibia octave directly keyed, others use Fig. 7 [p. 8]. The times are R x C:
+        // 18K, 100K and 2.23M with C90, .68 uF.
+        // [p. 24A] tests 11-14: blocking voltages 0/+20/+14/-30 V.
+        // [p. 8-9] give +30/+80 V drives and a 24 V clamp circuit. The 28 V
         // normalization below is an approximation. Do not use it as a bench voltage.
         const float contact = follow(.0015f), open = follow(.0122f), close = follow(.068f), linger = follow(1.5f);
         const bool fast = on[FAST_ATTACK];  // charges from 80 V, clamped at the usual level
         const float knee = on[SUSTAIN_LONG] ? 20 / 28.f : on[SUSTAIN_REVERB] ? 14 / 28.f : 0;
+        // [p. 61] 47K x .56 uF = 26 ms. The releases are estimates.
         const float footOpen = follow(.026f), footClose = follow(on[PEDAL_SUSTAIN] ? .5f : .05f);
         for (int p = 12; p <= 108; p++) {
-            // [A06] octave detuning. The cent offsets and alternating signs are estimates.
+            // [p. 6-7] octave detuning. The cent offsets and alternating signs are estimates.
             // Chorus puts the octaves out of tune with each other.
             const float cents = 2 * std::sin(p * 12.9898f) + (on[CHORUS] ? 5.f * (p / 12 % 2 ? 1 : -1) : 0);
             const float w = 440 * tuning * std::exp2((p - 69 + .01f * cents) / 12) / rate;
@@ -164,8 +166,8 @@ public:
             }
             phase[p] = wrap(phase[p] + w * bent);
         }
-        // [A16] C431 (1 uF), 1.32/.795/.570 Mohm in descending priority.
-        // The half-RC envelope is estimated. [B01] Normal/Special switching is omitted.
+        // [p. 16] C431 (1 uF), 1.32/.795/.570 Mohm in descending priority.
+        // The half-RC envelope is estimated. [p. 17] Normal/Special switching is omitted.
         const float struck = 1 - follow(.5f * (on[PIANO_TAB] ? 1.32f : on[GUITAR_TAB] || on[HARPSICHORD_TAB] ? .795f : .57f));
         const float plucked = 1 - follow(on[PEDAL_SUSTAIN] ? .6f : .25f);
         float pulse[2][128] = {}, envelope[128];
@@ -180,7 +182,7 @@ public:
             }
             if (v == STRING_BASS) nextPluck = e;
             else if (v == HARP) nextShot = e;
-            // [A10] No Trem redirects Vox and tibias away from the rotor.
+            // [p. 10] No Trem redirects Vox and tibias away from the rotor.
             // Audit M1: Vox otherwise bypasses the TIBIA_ONLY mute below.
             float* to = (v == VOX || v == VOX_HIGH) && modifier != NO_TREM ? rotor : v <= STRING_BASS ? direct : pulse[v >= TUBA && v <= HORN];
             for (int i = 0; i < n; i++) {
@@ -191,7 +193,7 @@ public:
             }
         }
         pluck = nextPluck; shot = nextShot;
-        // [A10-A11] C338-C340/R340-R341. Simplified EQ. FULL omits the
+        // [p. 10-11] C338-C340/R340-R341. Simplified EQ. FULL omits the
         // documented pedal boost and pulse bass network change (audit M2).
         for (int k = 0; k < 2; k++) {
             const float c = follow(modifier == BRIGHT ? 1 / (TAU * 350) : 1 / (TAU * 900));
@@ -221,8 +223,9 @@ private:
            PIANO_TAB = 38, GUITAR_TAB, HARPSICHORD_TAB, SINGLE_TOUCH = 42, TIBIA_REPEAT, CHORUS, FAST_ATTACK, SUSTAIN_REVERB, SUSTAIN_LONG };
     struct Stop { int8_t manual; Bus bus; int8_t offset; float gain; };
     static constexpr Stop stops[TABS] = {
-        // Pedal: tuba 16, diapason 16, bourdon 16, flute 8, string bass 8, sustain. 5 dB below the
-        // manual's levels, for the bass that Conn's speakers would lose. The flute is an estimate.
+        // Pedal: tuba 16, diapason 16, bourdon 16, flute 8, string bass 8, sustain. The tuba, diapason
+        // and string bass are 5 dB below their levels, for the bass that Conn's speakers would lose. The
+        // bourdon is 1 to 2 dB below the chart. The flute is an estimate.
         {2, PEDAL_TUBA, -12, .56f}, {2, PEDAL_DIAPASON, -12, .56f}, {2, BOURDON, -12, 3.2f}, {2, BOURDON, 0, 1.6f}, {2, STRING_BASS, 0, .56f}, {2, NONE, 0, 0},
         // Accompaniment: tuba 8, diapason 8, cello 8, French horn 8, coupler 4
         {1, TUBA, 0, 1}, {1, DIAPASON, 0, 1}, {1, CELLO, 0, 1}, {1, HORN, 0, 1}, {1, NONE, 0, 0},
@@ -250,7 +253,7 @@ private:
         {3200, 2, 0, .8f, .6f},
         {472, .86f, .02f, 1, 0}, {624, .51f, 1, .36f, 0}, {1061, 1.07f, 1, .02f, .47f}, {312, 3.3f, .05f, 1, 0},
         {1362, 1.95f, 0, 1, 0}, {1221, .91f, 1, .12f, .41f}, {755, .92f, 1, .01f, .33f}, {649, 1.44f, .08f, 0, 1}, {411, 2.21f, .76f, 1, .67f}, {981, 1.59f, 1, .56f, .77f}};
-    // [C04] p. 23B relative dB, Full, maximum expression. Columns F2/C3/.../C8,
+    // [p. 23B] relative dB, Full, maximum expression. Columns F2/C3/.../C8,
     // pedals C1/F1/C2. X terminates a row. VOX_HIGH inherits VOX weights.
     // Model additions: pedal mix, Clarinet/Kinura, percussion padding below F3,
     // and still tibia C7/F7/C8 (-40/-50/-60). See test/conn-audit.cjs.
@@ -268,7 +271,7 @@ private:
     struct Filter { float a = 0, b = 0; };
 
     // Rhythms: bass drum, brush, cymbal, wood block. One character is one step.
-    // [B02] describes 22 patterns in two banks and a break. These 11 patterns
+    // [p. 17-18] describe 22 patterns in two banks and two breaks. These 11 patterns
     // are approximations. The separate Composite Rhythm Unit manual is needed.
     struct Rhythm { int steps, perBeat; const char* parts[4]; };
     static constexpr int RHYTHMS = 11;
@@ -332,7 +335,7 @@ private:
     }
     float tibiaLevel(int row, int p) const {
         const float f = 440 * std::exp2((p - 69) / 12.f);
-        // [A10] Bright endpoints F2 -10 dB, A6 -13 dB. Linear dB interpolation is estimated.
+        // [p. 10] Bright endpoints F2 -10 dB, A6 -13 dB. Linear dB interpolation is estimated.
         // The chart was measured with Full on, which removes a capacitor that dulls the tibias, as does Tibia.
         const float corner = modifier == NORMAL || modifier == NO_TREM ? 1800 : modifier == MELLOW ? 700 : 1e9f;  // estimates
         const float db = chart(row, p) - (modifier == BRIGHT ? 10 + 3 * std::clamp((p - 41) / 52.f, 0.f, 1.f) : 0);
@@ -345,7 +348,7 @@ private:
         else if (x > 1 - w) { const float t = (x - 1) / w; y -= t * t + t + t + 1; }
         return y;
     }
-    // [B06] check 15 documents fast/stop/slow. Speeds, delay and inertia are estimates.
+    // [p. 22] check 15 documents fast/stop/slow. Speeds, delay and inertia are estimates.
     // Leslie: a turning horn heard from two sides. It takes time to change speed. Only the tibias
     // and the vox humana go through it.
     void spin(float still, float x, float* out) {

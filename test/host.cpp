@@ -362,7 +362,7 @@ static int tests() {
         for (auto& m : manuals) for (int cc : m.ccs) for (int channel = 0; channel < 3; channel++)
             wrong += (with({cc}, {{0, 0x90 | channel, 48, 100}}, .4).rms(0, .4) > 1.5e-4) != (channel == m.channel);
         check(!wrong, "organ: each stop plays on its own manual", wrong);
-        // [C04] Conn 544/552 Type 1 p. 23B, selected pulse rows relative to
+        // Conn 544/552 Type 1 p. 23B, selected pulse rows relative to
         // Trumpet C5. This checks level, not timbre. See docs/conn-audit.md.
         struct { int channel, cc, key; double level; } chart[] = {{0, 90, 60, -3}, {0, 90, 84, -1}, {0, 103, 60, -1}, {0, 103, 84, -11}, {0, 104, 72, -8}, {0, 105, 72, -13},
             {0, 106, 60, -16}, {0, 106, 89, -18}, {0, 106, 77, -10}, {1, 24, 65, 3}, {1, 25, 48, -1}, {1, 26, 72, -13}, {1, 27, 60, -2}, {1, 27, 84, -22}};

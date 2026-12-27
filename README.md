@@ -1,6 +1,6 @@
 # Open Grand LV2
 
-[Play a score or test the Conn with The Entertainer](docs/score-player.md) · [Conn audit and hardware references](docs/conn-audit.md)
+[Play a score or test the Conn with The Entertainer](docs/score-player.md) · [Conn sources, by manual page](docs/conn-sources.md)
 
 ![A black concert grand piano with its lid open](docs/open-grand.jpg)
 
@@ -141,8 +141,8 @@ Each note is a set of vibration modes worked out from the pitch, stiffness and l
 
 - **PSR-36** Piano, Elec. Piano, Harpsichord, Music Box, Vibes, Brass, Horn, Flute, Oboe, Clarinet, Strings, Jazz Organ and Elec. Guitar: two-operator FM. The Yamaha PSR-36's own patches are not published. All but Elec. Piano and Music Box, which are guesses, follow the patches of the YM2413, another Yamaha FM chip of the 1980s. As in the [owner's guide](https://www.deepsonic.ch/deep/docs_manuals/yamaha_psr-36_anleitung_manual.pdf), velocity is ignored and CC64 sustains.
 - **PSR-16 Piano:** the PSR-36 piano through a smaller speaker. The speaker sound is a guess.
-- **Conn Trinidad 553:** a theatre organ with two manuals, pedals, 36 stop tabs, percussion, a Leslie and a rhythm unit. The tabs are laid out as in a [film of a 553](https://www.youtube.com/watch?v=QrgQt-ro_70). The voices and how they work follow the service manual of its sister, the Theatrette 552: their levels across the keyboard, the keying, the tremolos, the percussion and the modifier buttons. Tabs that the 552 does not have (Clarinet, Kinura, pedal Flute, and the Tibias 5⅓, 1⅗ and 1), the rhythm patterns, the tremolo depths and some other details are estimates. It ignores velocity.
-  [Conn audit and scan index](docs/conn-audit.md) links the source comments to the 552 manual. The 545/553 Type 1 service manual and schematic supplement are on order. Hardware differences remain open.
+- **Conn Trinidad 553:** a theatre organ with two manuals, pedals, 36 stop tabs, percussion, a Leslie and a rhythm unit. The tabs are laid out as in a [film of a 553](https://www.youtube.com/watch?v=QrgQt-ro_70). The voices and how they work follow the service manual of its sister, the Theatrette 552: their levels across the keyboard, the keying, the tremolos, the percussion and the modifier buttons. Tabs that the 552 does not have (Clarinet, Kinura, pedal Flute, accompaniment Nazard, and the Tibias 5⅓, 1⅗ and 1), the rhythm patterns, the tremolo depths and some other details are estimates. It ignores velocity.
+  [Where the Conn's numbers come from](docs/conn-sources.md) gives the printed manual page, the arithmetic and the status of each value, so you can check them. The [audit](docs/conn-audit.md) lists open questions. The 545/553 Type 1 service manual and schematic supplement are on order. Hardware differences remain open.
 
   Open `demo/Conn-553.html` for the organ or `demo/open-grand.html` for the piano. Both run offline. Under the pedals, **Play solo** isolates an estimated stop. **Restore setup** recalls the registration, modifiers, tempo, rhythm, room and voicing from before the first audition. A running rhythm restarts from beat one. **Expression** (MIDI CC 11) adjusts the whole web organ output with a smoothed square-law gain.
 
