@@ -1,5 +1,7 @@
 # Open Grand LV2
 
+[Play a score or test the Conn with The Entertainer](docs/score-player.md) · [Conn audit and hardware references](docs/conn-audit.md)
+
 ![A black concert grand piano with its lid open](docs/open-grand.jpg)
 
 A physically modelled concert grand for [Zynthian](https://zynthian.org) and other Linux LV2 hosts.
@@ -22,13 +24,13 @@ It is an independent port, not an official Open Grand release.
 - Repeated notes that build on the string's earlier vibration
 - Sympathetic resonance with overtones, and an amount control
 - Six presets, from a dry close piano to a wide hall
-- 39 more instruments, from an old upright and a harp to 1980s home keyboards
+- 41 more instruments, from an old upright and a harp to 1980s home keyboards
 - A touchscreen view for Zynthian, with the strings, keys and pedals moving as you play
 - No desktop window and no JUCE, so it suits headless hosts. The controls appear as normal LV2 parameters
 
 ## Install on a Zynthian
 
-**The 39 extra instruments are new in 0.5.0, which has no ready-made download yet.** The two installs below give you the previous version, with the concert grand only. For the new one, [build it yourself](#build-it-yourself).
+**The extra instruments are new in 0.5.0, which has no ready-made download yet.** The two installs below give you the previous version, with the concert grand only. For the new one, [build it yourself](#build-it-yourself).
 
 ### From webconf
 
@@ -71,7 +73,7 @@ Tested on a Raspberry Pi 5 (4 GB) with ZynthianOS on Debian 13, at 48 kHz with 1
 
 ### Build it yourself
 
-With SSH access and `rsync` on your computer, `./deploy.sh` copies this source to the Zynthian, builds and tests it there, and installs the result. `package.sh` makes the download that the installer uses.
+With SSH access, `./deploy.sh` copies this source to the Zynthian, builds and tests it there, and installs the result. It also runs in Git Bash on Windows. See the [notes](docs/zynthian-notes.md). `package.sh` makes the download that the installer uses.
 
 ## Install on other Linux systems
 
@@ -92,7 +94,7 @@ The build is optimised for the machine it runs on. To make a bundle for other co
 
 Open the piano's controls to see it. Strings you strike turn gold and fade with the note, strings that ring along turn blue, and the keys and pedals follow your playing. Tap **Sound**, **Playing** or **Setup** to choose what the knobs change.
 
-This needs Zynthian's development version, currently the `tomita` branch. The stable version (2612.2) shows the normal control pages instead, and the piano sounds the same.
+Zynthian's development version, currently the `tomita` branch, shows it by itself. On version 2601.1, switch it on with `./install.sh screen on` from this source and restart. Until then you get the normal control pages, and the piano sounds the same.
 
 ## Controls
 
@@ -110,7 +112,7 @@ On Zynthian the controls are on three pages: **Sound** (Output, Voicing, Concert
 | A4 Tuning | 415 to 466 Hz | Concert pitch. Applies to notes played after the change |
 | String Resonance | 0 to 200 % | How strongly undamped strings answer other notes. Not available in Eco |
 | Key Evenness | 0 to 100 % | Evens out loudness between neighbouring keys. 0 is the piano as fitted |
-| Instrument | Concert Grand (default) and [39 others](#the-other-instruments) | Changing it stops the notes that are sounding |
+| Instrument | Concert Grand (default) and [41 others](#the-other-instruments) | Changing it stops the notes that are sounding |
 
 **Presets:** Concert Grand, Close Studio, Felt & Wood, Recital Hall, Bright Pop, Wide Nocturne, and one for each of the other instruments, sorted into folders. If you already use a reverb, start with Close Studio, which has no hall.
 
@@ -118,13 +120,15 @@ On Zynthian the controls are on three pages: **Sound** (Output, Voicing, Concert
 
 ## The other instruments
 
-These are approximations, tuned by calculation. None has been compared with a real instrument.
+These are approximations, tuned by calculation. Only single notes of the Rhodes and Wurlitzer have been compared with recordings of real instruments.
 
 **Pianos**
 
 - **Old Upright** and **Honky-Tonk:** the concert grand with less bass, faster decay, stiffer strings and wires that have drifted out of tune, far more so in the honky-tonk.
 - **Fortepiano:** the grand with thinner strings, a lighter body and a much shorter ring, after pianos of Mozart's time.
-- **Rhodes-Style** and **Wurlitzer-Style:** a tine or a reed swinging beside a pickup. Hard notes bark and mellow as they fade.
+- **Rhodes-Style** and **Wurlitzer-Style:** a tine or a reed swinging beside a pickup. Hard notes bark and mellow as they fade. The pickups are fitted to published recordings of an A4 and a D#2 on a Rhodes ([Falaize and Hélie](https://hal.archives-ouvertes.fr/hal-01390534), [Pfeifle and Münster](https://pub.dega-akustik.de/DAGA_2017/data/articles/000210.pdf)) and a G2 on a Wurlitzer (the latter paper). Sizes, vibrato speed and amplifier follow the [Rhodes](https://www.fenderrhodes.com/service/manual.html) and Wurlitzer 200 service manuals and [measured reeds](https://www.vintagevibe.com/blogs/news/wurlitzer-electric-piano-reeds-case-study). Notes in between, the attack and the depth of the vibrato are estimates. The modulation wheel (CC1) is the Wurlitzer's vibrato knob.
+- **Clavinet-Style:** the Hohner Clavinet D6, close relative of the model C on Stevie Wonder's "Superstition". Pickup positions and the string length follow [measurements of a real D6](https://www.dafx12.york.ac.uk/papers/dafx12_submission_62.pdf), and the four tone switches follow [Hohner's circuit diagram](https://chicagoelectricpiano.com/clavinet/clavinet-schematic-wiring/). Decay, hammer softness and string stiffness are estimates, and it has not been compared with recordings. CC16 selects the pickups in four steps (both, centre, bridge, out of phase). CC17 sets the tone switches: 8 × the sum of Soft 1, Medium 2, Treble 4 and Brilliant 8. All off is silent, as on the real one. Both act on the next notes.
+- **CP-80-Style:** the Yamaha electric grand, a real piano action with short strings and a pickup under each. Its relatives are on Billy Joel's "My Life" and Keane's "Somewhere Only We Know". Tuning, string stiffness and the change from one to two strings per note come from Yamaha's [service manual](https://www.synthxl.com/yamaha-cp-80/). Hammers and decay are estimates, and it has not been compared with recordings. Its tremolo and tone knobs are not included.
 
 **Plucked and struck instruments**
 
@@ -137,9 +141,31 @@ Each note is a set of vibration modes worked out from the pitch, stiffness and l
 
 - **PSR-36** Piano, Elec. Piano, Harpsichord, Music Box, Vibes, Brass, Horn, Flute, Oboe, Clarinet, Strings, Jazz Organ and Elec. Guitar: two-operator FM. The Yamaha PSR-36's own patches are not published. All but Elec. Piano and Music Box, which are guesses, follow the patches of the YM2413, another Yamaha FM chip of the 1980s. As in the [owner's guide](https://www.deepsonic.ch/deep/docs_manuals/yamaha_psr-36_anleitung_manual.pdf), velocity is ignored and CC64 sustains.
 - **PSR-16 Piano:** the PSR-36 piano through a smaller speaker. The speaker sound is a guess.
-- **Conn 552 Organ:** one oscillator per note with a slow attack, [as Conn built them](http://normsorgans.com/conn.htm), playing flutes at 16', 8' and 4' with some strings. The mix of stops is a guess. It has vibrato and ignores velocity and the sustain pedal.
+- **Conn Trinidad 553:** a theatre organ with two manuals, pedals, 36 stop tabs, percussion, a Leslie and a rhythm unit. The tabs are laid out as in a [film of a 553](https://www.youtube.com/watch?v=QrgQt-ro_70). The voices and how they work follow the service manual of its sister, the Theatrette 552: their levels across the keyboard, the keying, the tremolos, the percussion and the modifier buttons. Tabs that the 552 does not have (Clarinet, Kinura, pedal Flute, and the Tibias 5⅓, 1⅗ and 1), the rhythm patterns, the tremolo depths and some other details are estimates. It ignores velocity.
+  [Conn audit and scan index](docs/conn-audit.md) links the source comments to the 552 manual. The 545/553 Type 1 service manual and schematic supplement are on order. Hardware differences remain open.
 
-**Which controls work:** Output, Voicing (brightness) and A4 Tuning work on everything. Touch works on whatever follows velocity. Concert Room and Stereo Width work on all but the home keyboards and the two electric pianos, which are mono. The rest shape the grand, upright, honky-tonk and fortepiano only.
+  Open `demo/Conn-553.html` for the organ or `demo/open-grand.html` for the piano. Both run offline. Under the pedals, **Play solo** isolates an estimated stop. **Restore setup** recalls the registration, modifiers, tempo, rhythm, room and voicing from before the first audition. A running rhythm restarts from beat one. **Expression** (MIDI CC 11) adjusts the whole web organ output with a smoothed square-law gain.
+
+  MIDI channel 1 plays the upper manual, 2 the lower and 3 the pedals, lowest note only. Any other channel plays the upper. These controllers work it, on from 64:
+
+  | CC | Does |
+  | --- | --- |
+  | 14, 15, 20–23 | Pedal: Tuba 16, Diapason 16, Bourdon 16, Flute 8, String Bass, Sustain |
+  | 24–28 | Accompaniment: Tuba, Diapason, Cello, French Horn, coupler 4 |
+  | 29–31 | Accompaniment Tibia 8 and 4, Nazard 2⅔ |
+  | 85, 86 | General Tremolo Light, Full. Both together are fast and heavy |
+  | 87, 89 | Tibia Leslie fast, slow |
+  | 90, 102–106 | Solo: Brass Trumpet, Clarinet, Horn Diapason, Viole d'Orchestre, Soft String, Vox Humana |
+  | 107–110 | Solo coupler 16, Unison Off, coupler 4, Kinura |
+  | 111–118 | Solo Tibia 16, 8, 5⅓, 4, Nazard 2⅔, 2, 1⅗, 1 |
+  | 70–75 | Banjo, Mandolin, Piano, Guitar, Harpsichord, String Harp |
+  | 76, 77 | Single Touch, Tibia Repeat |
+  | 78, 79 | Chorus, fast Tibia attack |
+  | 80, 81 | Tibia sustain Reverb, Long |
+  | 82 | Modifier: 0 Normal, 1 No Trem, 2 Bright, 3 Tibia, 4 Mellow, 5 Full |
+  | 3, 9 | Rhythm 0 (off) to 11, tempo |
+
+**Which controls work:** Output, Voicing (brightness) and A4 Tuning work on everything. Touch works on whatever follows velocity. Concert Room and Stereo Width work on all but the PSR keyboards, the Rhodes and the Wurlitzer, which are mono. The rest shape the grand, upright, honky-tonk and fortepiano only.
 
 ## CPU use
 
@@ -185,7 +211,8 @@ python web/build.py /usr/include      # the folder that holds the lv2 headers
 | Path | Contents |
 |---|---|
 | `src/` | LV2 wrapper, NEON vector type, plugin description, presets and the Zynthian screen |
-| `src/keyboards.h` | The PSR, Conn and electric pianos |
+| `src/keyboards.h` | The PSR and electric pianos |
+| `src/organ.h` | The Conn organ |
 | `src/resonators.h` | The plucked and struck instruments |
 | `web/` | The browser version |
 | `test/host.cpp` | Small LV2 host with tests, timing and a WAV demo |

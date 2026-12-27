@@ -3,6 +3,7 @@
 #include "Lune.inc"
 #include "keyboards.h"
 #include "resonators.h"
+#include "organ.h"
 #include <lv2/atom/atom.h>
 #include <lv2/atom/util.h>
 #include <lv2/core/lv2.h>
@@ -60,6 +61,7 @@ public:
         return ok;
     }
     void* params() { return p->params(); }
+    int beat() const { return organ.beat(); }  // of the organ's rhythm, from 1. 0 when stopped
     // Call once, when the parameters are in place.
     void start(double sampleRate) {
         // The fitted piano sits near A4 = 442.4 Hz. Bring it to 440 so it plays in
@@ -73,6 +75,7 @@ public:
         p->init(rate);
         keyboards.init(rate);
         resonators.init(rate);
+        organ.init(rate);
         slew = 1 - std::exp(-1.f / (.008f * rate));
         reset();
     }
@@ -81,6 +84,7 @@ public:
         p->reset();
         keyboards.reset();
         resonators.reset();
+        organ.reset();
         std::fill(std::begin(owners), std::end(owners), 0u);
         sustain = 0;
         lastPedal = -1;
@@ -103,8 +107,8 @@ public:
         targetWidth = value(WIDTH) * .01f;
         targetMix = value(ROOM) * .01f;
         p->colour = 22 * value(TONE) + (p->build == 2 ? 12 : 0);  // worn, hard hammers
-        resonators.tone = value(TONE);
-        resonators.tuning = value(TUNING) / 440.f;
+        resonators.tone = organ.tone = value(TONE);
+        resonators.tuning = organ.tuning = value(TUNING) / 440.f;
         keyboards.tone = value(TONE);
         keyboards.tuning = value(TUNING) / 440.f;
         p->setCpuMode(int(value(QUALITY) + .5f));
@@ -139,6 +143,7 @@ private:
     std::unique_ptr<Lune> p = std::make_unique<Lune>();
     Keyboards keyboards;
     Resonators resonators;
+    Organ organ;
     int instrument = Keyboards::GRAND;
     bool strings() const {
         return instrument == Keyboards::GRAND || instrument == Keyboards::UPRIGHT || instrument == Keyboards::HONKY_TONK
@@ -175,7 +180,7 @@ private:
     // Follow the loudness of the struck strings. Only reads the engine.
     void follow(int n) {
         if (!strings()) {
-            const auto& from = modal() ? resonators.swing : keyboards.swing;
+            const auto& from = modal() ? resonators.swing : instrument == Keyboards::CONN ? organ.swing : keyboards.swing;
             std::copy(std::begin(from), std::end(from), swing);
             return;
         }
@@ -216,13 +221,19 @@ private:
     void note(int k, int v, unsigned source) {
         if (k < 21 || k > 108) return;
         auto& mask = owners[k];
+        // Audit R1 (docs/conn-audit.md): source is a channel bit, held[] is per
+        // manual. A release here precedes the ownership check and can silence
+        // other solo channels, including via CC123. See test/conn-audit.cjs.
+        if (instrument == Keyboards::CONN) organ.key(source == 2 ? 1 : source == 4 ? 2 : 0, k, v > 0);
         if (v) {
             mask |= source;
             int mode = int(value(TOUCH) + .5f);
             float x = (v - 1) / 126.f;
             v = int(std::lround(v - 4 * (mode == 0 ? 9 : mode == 1 ? 18 : 0) * x * (1 - x)));
             if (modal()) resonators.press(body(), k, v);
-            else if (!strings()) keyboards.press(k, v);
+            // Audit R2: CONN currently falls through to the piano note-on below,
+            // while release goes to keyboards. Isolate the organ before reusing.
+            else if (!strings() && instrument != Keyboards::CONN) keyboards.press(k, v);
             else p->event(mode == 3 ? 1 : 4, k, v);
             sleeping = false;
             silent = 0;
@@ -234,11 +245,15 @@ private:
     }
     void controller(int k, int v, unsigned source) {
         switch (k) {
+            case 1: keyboards.vibrato = v / 127.f; break;
+            case 16: if (instrument == Keyboards::CLAVINET) resonators.pickups = v >> 5; break;   // for the next notes
+            case 17: if (instrument == Keyboards::CLAVINET) resonators.switches = v >> 3; break;
             case 64: sustain = v / 127.f; updatePedal(); break;
             case 66: p->event(3, 66, v >= 64); break;
             case 67: p->event(3, 67, v / 127.f); break;
             case 120: reset(); updatePedal(); break;
-            case 121: sustain = 0; updatePedal(); p->event(3, 66, 0); p->event(3, 67, 0); break;
+            case 121: sustain = keyboards.vibrato = 0; updatePedal(); p->event(3, 66, 0); p->event(3, 67, 0); break;
+            default: if (instrument == Keyboards::CONN && organ.control(k, v)) sleeping = false, silent = 0; break;  // a tab can sound a held key
             case 123: for (int i = 21; i <= 108; i++) note(i, 0, source); break;
         }
     }
@@ -263,8 +278,9 @@ private:
             p->echo = std::max(0.f, mix - .38f) * .45f;
             const float* audio = p->output;
             if (strings()) p->render(n);
-            else if (modal()) {
-                resonators.render(p->output, n);
+            else if (modal() || instrument == Keyboards::CONN) {
+                if (modal()) resonators.render(p->output, n);
+                else organ.render(p->output, n);
                 if (p->concert) p->room_process(p->output, n);
             } else audio = keyboards.render(instrument, n);
             follow(n);
@@ -285,7 +301,7 @@ private:
             }
             pos += n;
             silent = magnitude < 1e-7f ? silent + n : 0;
-            if (silent > rate / 2 && !p->ringing()) sleeping = true;
+            if (silent > rate / 2 && !p->ringing() && !organ.playing()) sleeping = true;
         }
     }
 };

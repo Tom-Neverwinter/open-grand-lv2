@@ -5,6 +5,7 @@
 #   curl -fsSL https://raw.githubusercontent.com/thales77/open-grand-lv2/main/install.sh | bash
 #
 # Add "-s uninstall" after bash to remove it again.
+# "screen on" shows the strings, keys and pedals on Zynthian 2601 and older, "screen off" stops it.
 # "install.sh file.tar.gz" installs a local package made by package.sh.
 set -eo pipefail
 
@@ -15,6 +16,7 @@ URI=urn:open-grand-lv2:piano
 LV2=/zynthian/zynthian-plugins/lv2
 BUNDLE=$LV2/open-grand.lv2
 BACKUP=/root/open-grand-backup
+SCREENS=/zynthian/zynthian-ui/zyngine/zynthian_engine_jalv.py  # its list of screens for plugins
 
 fail() { echo "Error: $*" >&2; exit 1; }
 
@@ -81,7 +83,19 @@ install() {
     echo "Registering it with Zynthian..."
     registry "
 if key not in z.engines:
-    error = z.add_engine(stage, force=True)
+    error = None
+    if hasattr(z, 'add_engine'):
+        error = z.add_engine(stage, force=True)
+    else:  # Zynthian 2601 and older: scan all plugins, but keep every other entry as it was
+        known = dict(z.engines)
+        z.generate_engines_config_file()
+        found = z.engines.get(key)
+        z.engines.clear()
+        z.engines.update(known)
+        if found:
+            found['ENABLED'] = True
+            z.engines[key] = found
+        z.save_engines()
     if error or key not in z.engines:
         sys.exit(error or 'Zynthian did not accept the plugin')
     z.engines[key]['CAT'] = 'Piano'
@@ -89,6 +103,22 @@ if key not in z.engines:
 z.generate_plugin_presets_cache(uri)" "$work/new" || fail "could not register the plugin"
     echo
     echo "Open Grand is installed. Find it under Piano when you add an instrument chain."
+    restart
+}
+
+# Newer versions find the piano's screen by themselves. Older ones have a fixed list, which gets a line.
+# A Zynthian update undoes that, so it must be switched on again afterwards.
+screen() {
+    local list="    plugins_custom_gui = {" file=$BUNDLE/zynthian_widget_open_grand.py
+    grep -qF "$list" "$SCREENS" || fail "this version of Zynthian has no such list. It may show the screen by itself"
+    sed -i "\\#^ *'$URI': #d" "$SCREENS"
+    case "$1" in
+        on) [ -f "$file" ] || fail "install Open Grand first"
+            sed -i "s#^$list\$#&\n        '$URI': '$file',#" "$SCREENS" ;;
+        off) ;;
+        *) fail "use: screen on, or screen off" ;;
+    esac
+    echo "The piano's screen is $1."
     restart
 }
 
@@ -100,6 +130,7 @@ uninstall() {
 if z.engines.pop(key, None):
     z.save_engines()" || fail "could not unregister the plugin"
     rm -rf "$BUNDLE" /zynthian/config/jalv/presets_Open_Grand.json
+    sed -i "\\#^ *'$URI': #d" "$SCREENS"
     echo "Open Grand is removed. Snapshots that use it will load without the piano."
     restart
 }
@@ -112,6 +143,7 @@ main() {
     set +e; source /zynthian/config/zynthian_envars.sh; set -e
     case "${1:-}" in
         uninstall) uninstall ;;
+        screen) screen "${2:-}" ;;
         "" | *.tar.gz) install "${1:-}" ;;
         *) fail "unknown option: $1" ;;
     esac

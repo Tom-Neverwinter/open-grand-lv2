@@ -265,12 +265,41 @@ static int tests() {
         check(quiet.l == bare.l && quiet.r == bare.r, "same sound without the display ports");
     }
     Host grand; grand.play({}, .2); grand.play({{0, 0x90, 60, 100}}, 1);
-    for (int kind : {1, 2, 3, 4, 5, 6, 7, 10, 11, 18, 19, 20, 21, 22, 23, 24, 25}) {
+    // Harmonics 2 to 5 against the first, in dB, as in published recordings of real instruments. See keyboards.h.
+    struct Real { int kind, key, velocity; double hz, at, dB[4]; };
+    for (auto& x : std::vector<Real>{{10, 69, 111, 440, .03, {7.4, -2.9, -6.6, -19.2}}, {10, 69, 111, 440, 1.03, {-1.8, -16.8, -31.1, -46.8}},
+                                     {10, 39, 115, 77.78, .05, {4.3, 4.9, -15.2, 1}}, {11, 43, 112, 98, .055, {5.3, 5.8, -4.4, 3.1}}}) {
+        Host h; h.c[INSTRUMENT] = x.kind; h.c[TOUCH] = 2; h.play({{0, 0x90, x.key, x.velocity}}, x.at + .2);
+        const int length = int(48000 * 8 / x.hz);
+        double first = 0;
+        for (int harmonic = 1; harmonic <= 5; harmonic++) {
+            double a = 0, b = 0;
+            for (int i = 0; i < length; i++) {
+                double turn = 2 * M_PI * i / length, v = (1 - std::cos(turn)) * h.l[size_t(x.at * 48000) + i];
+                a += v * std::cos(8 * harmonic * turn); b += v * std::sin(8 * harmonic * turn);
+            }
+            const double size = std::hypot(a, b);
+            if (harmonic == 1) { first = size; continue; }
+            const double off = db(size, first) - x.dB[harmonic - 2];
+            // The bass recording is not clean enough to place its nearly silent 4th harmonic.
+            if (x.dB[harmonic - 2] > -10 || x.key == 69) check(std::fabs(off) < 4, "electric: harmonics as recorded (instrument, dB off)", x.kind, off);
+        }
+    }
+    {
+        auto wobble = [](int cc) {
+            Host h; h.c[INSTRUMENT] = 11; h.play({{0, 0xb0, 1, cc}, {0, 0x90, 60, 90}}, 1);
+            double low = 1e9, high = 0;
+            for (double t = .3; t < .65; t += .02) { double r = h.rms(t, t + .02); low = std::min(low, r); high = std::max(high, r); }
+            return db(high, low);
+        };
+        check(wobble(127) > wobble(0) + 4, "electric: vibrato follows the wheel (dB)", wobble(127), wobble(0));
+    }
+    for (int kind : {1, 2, 4, 5, 6, 7, 10, 11, 18, 19, 20, 21, 22, 23, 24, 25}) {
         for (double hz : {44100., 48000., 96000.}) for (int key : {45, 69, 93}) {
             Host h(hz); h.c[INSTRUMENT] = kind; h.play({{0, 0x90, key, 90}}, 1.1);
             double c = cents(h, 440 * std::pow(2, (key - 69) / 12.));
             // With vibrato, the strongest component can be a sideband.
-            check(std::fabs(c) <= (kind == 3 || kind >= 18 ? 10 : 3), "keyboards: in tune (instrument, cents)", kind, c);
+            check(std::fabs(c) <= (kind >= 18 ? 10 : 3), "keyboards: in tune (instrument, cents)", kind, c);
         }
         Host h, soft; h.c[INSTRUMENT] = soft.c[INSTRUMENT] = kind;
         h.play({{0, 0x90, 60, 127}, {24000, 0x80, 60, 0}}, 2);
@@ -280,7 +309,7 @@ static int tests() {
         check(h.rms(1.8, 2) < 1e-6, "keyboards: silent after release", kind, h.rms(1.8, 2));
         Host held; held.c[INSTRUMENT] = kind;
         held.play({{0, 0xb0, 64, 127}, {0, 0x90, 60, 90}, {24000, 0x80, 60, 0}}, 2);
-        check((held.rms(1.8, 2) > 1e-4) == (kind != 3), "keyboards: pedal sustains all but the organ", kind, held.rms(1.8, 2));
+        check(held.rms(1.8, 2) > 1e-4, "keyboards: pedal sustains", kind, held.rms(1.8, 2));
         std::vector<Ev> ev;
         for (int i = 0; i < 40; i++) ev.push_back({i * 1777L, i % 3 == 2 ? 0x80 : 0x90, 30 + (i / 3 * 7) % 60, 90});
         Host a, b; a.c[INSTRUMENT] = b.c[INSTRUMENT] = kind; a.play(ev, 2, 128); b.play(ev, 2, 1024);
@@ -294,6 +323,90 @@ static int tests() {
         check(h.rms(0, .2) == 0 && !h.held(48), "keyboards: changing instrument stops the notes", kind);
         h.play({{0, 0x90, 60, 100}}, 1);
         check(h.l == grand.l && h.r == grand.r, "keyboards: the grand is unchanged afterwards", kind);
+    }
+    {
+        auto organ = [](std::vector<Ev> ev, double seconds, int block = 128) {
+            Host h; h.c[ROOM] = 0; h.c[INSTRUMENT] = 3; h.play({}, .1, block); h.play(ev, seconds, block); return h;
+        };
+        // All tabs off, then the ones asked for
+        auto tabs = [&](std::vector<int> ccs) {
+            std::vector<Ev> ev;
+            for (int cc : {14, 15, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 85, 86, 87, 89, 90}) ev.push_back({0, 0xb0, cc, 0});
+            for (int cc = 70; cc <= 81; cc++) ev.push_back({0, 0xb0, cc, 0});
+            for (int cc = 102; cc <= 118; cc++) ev.push_back({0, 0xb0, cc, 0});
+            for (int cc : ccs) ev.push_back({0, 0xb0, cc, 127});
+            return ev;
+        };
+        auto with = [&](std::vector<int> ccs, std::vector<Ev> notes, double seconds) {
+            auto ev = tabs(ccs);
+            ev.insert(ev.end(), notes.begin(), notes.end());
+            return organ(ev, seconds);
+        };
+        Host h = organ({{0, 0x90, 60, 100}}, 1);
+        check(std::fabs(db(h.rms(.1, .5), grand.rms(0, .4))) < 6, "organ: about as loud as the grand (dB)", db(h.rms(.1, .5), grand.rms(0, .4)));
+        check(organ({{0, 0x90, 60, 1}}, 1).l == h.l, "organ: velocity is ignored");
+        const Ev on{0, 0x90, 60, 100}, off{24000, 0x80, 60, 0};
+        check(organ({on, off}, 2).rms(1.6, 2) < 1e-6, "organ: stops on release");
+        check(with({}, {on}, 1).rms(0, 1) < 1e-6, "organ: silent with every tab off");
+        // Each tibia tab of the upper manual sounds at its own pitch.
+        const int tibias[] = {-12, 0, 7, 12, 19, 24, 28, 36};
+        bool good = true;
+        for (int i = 0; i < 8; i++) {
+            auto x = with({111 + i}, {{0, 0x90, 57, 100}}, 1.1);
+            good &= std::fabs(cents(x, 220 * std::pow(2, tibias[i] / 12.))) <= 3 && x.rms(.2, 1) > .001;
+        }
+        check(good, "organ: tibia tabs sound at their footages");
+        // Every other stop makes a sound on its own manual and on no other.
+        struct { int channel; std::vector<int> ccs; } manuals[] = {{0, {90, 102, 103, 104, 105, 106, 110, 70, 71, 72, 73, 74, 75}}, {1, {24, 25, 26, 27, 29, 30, 31}}, {2, {14, 15, 20, 21, 22}}};
+        int wrong = 0;
+        for (auto& m : manuals) for (int cc : m.ccs) for (int channel = 0; channel < 3; channel++)
+            wrong += (with({cc}, {{0, 0x90 | channel, 48, 100}}, .4).rms(0, .4) > 1.5e-4) != (channel == m.channel);
+        check(!wrong, "organ: each stop plays on its own manual", wrong);
+        // [C04] Conn 544/552 Type 1 p. 23B, selected pulse rows relative to
+        // Trumpet C5. This checks level, not timbre. See docs/conn-audit.md.
+        struct { int channel, cc, key; double level; } chart[] = {{0, 90, 60, -3}, {0, 90, 84, -1}, {0, 103, 60, -1}, {0, 103, 84, -11}, {0, 104, 72, -8}, {0, 105, 72, -13},
+            {0, 106, 60, -16}, {0, 106, 89, -18}, {0, 106, 77, -10}, {1, 24, 65, 3}, {1, 25, 48, -1}, {1, 26, 72, -13}, {1, 27, 60, -2}, {1, 27, 84, -22}};
+        const double reference = with({90}, {{0, 0x90, 72, 100}}, 1.1).rms(.1, 1);
+        double worst = 0;
+        for (auto& c : chart) worst = std::max(worst, std::fabs(db(with({c.cc}, {{0, 0x90 | c.channel, c.key, 100}}, 1.1).rms(.1, 1), reference) - c.level));
+        check(worst < 3, "organ: levels follow the service manual (dB)", worst);
+        check(with({112, 81}, {on, off}, 1).rms(.8, 1) > 10 * with({112}, {on, off}, 1).rms(.8, 1), "organ: tibia sustain");
+        // A generator has one keyer, so the 4' of one key and the 8' of its octave sound no louder together.
+        const Ev upper{0, 0x90, 72, 100};
+        check(std::fabs(db(with({114, 112}, {upper, on}, 1).rms(.3, 1), with({114, 112}, {upper, on, {0, 0x91, 72, 100}}, 1).rms(.3, 1))) < .1, "organ: shared tibia keyers do not add up");
+        // Pedals: the lowest wins.
+        auto both = with({20}, {{0, 0x92, 36, 100}, {0, 0x92, 43, 100}}, 1), low = with({20}, {{0, 0x92, 36, 100}}, 1);
+        check(std::fabs(db(both.rms(.3, 1), low.rms(.3, 1))) < .1, "organ: pedals play one note at a time");
+        auto once = with({72}, {on}, 3), twice = with({72}, {on, {96000, 0x90, 64, 100}}, 3), single = with({72, 76}, {on, {96000, 0x90, 64, 100}}, 3);
+        check(once.rms(1.7, 2) < .3 * once.rms(0, .3), "organ: percussion fades");
+        check(twice.rms(2, 2.3) > 3 * once.rms(2, 2.3) && single.rms(2, 2.3) < 2 * once.rms(2, 2.3), "organ: a new key strikes again, unless single touch");
+        // Only the tibias and the vox humana turn. Their left and right then differ.
+        auto spread = [](const Host& x) { double d = 0; for (size_t i = 24000; i < x.l.size(); i++) d = std::max<double>(d, std::fabs(x.l[i] - x.r[i])); return d; };
+        check(spread(with({112, 87}, {on}, 2)) > 1e-3 && spread(with({103, 87}, {on}, 2)) < 1e-6, "organ: Leslie affects tibia and leaves Horn Diapason dry");
+        // Couplers: 16 alone plays an octave down, 4 an octave up. Unison off silences the key itself.
+        good = true;
+        for (int cc : {107, 109}) good &= std::fabs(cents(with({103, 108, cc}, {{0, 0x90, 57, 100}}, 1.1), cc == 107 ? 110 : 440)) <= 3;
+        check(good, "organ: solo couplers");
+        good = true;
+        for (int m = 0; m < 6; m++) good &= (with({103}, {{0, 0xb0, 82, m}, on}, .5).rms(.1, .5) > 1e-4) == (m != 3) && with({112}, {{0, 0xb0, 82, m}, on}, .5).rms(.1, .5) > 1e-3;
+        check(good, "organ: modifiers, of which Tibia mutes the solo voices");
+        // A tab turned on under a held key sounds, even after a silence.
+        check(with({}, {on, {96000, 0xb0, 112, 127}}, 3).rms(2.2, 3) > 1e-3, "organ: a tab sounds a held key");
+        // Tabs last through a change of instrument.
+        auto kept = organ(tabs({}), .1); kept.c[INSTRUMENT] = 1; kept.play({}, .1); kept.c[INSTRUMENT] = 3; kept.play({{0, 0x90, 60, 100}}, .5);
+        check(kept.rms(0, .5) < 1e-6, "organ: tabs stay when the instrument changes");
+        for (int r = 1; r <= 11; r++) {
+            auto x = organ({{0, 0xb0, 3, r}, {96000, 0xb0, 3, 0}}, 3);
+            check(x.rms(0, 2) > .003 && x.rms(2.6, 3) == 0, "organ: rhythm plays and stops", r, x.rms(0, 2));
+        }
+        std::vector<Ev> ev{{0, 0xb0, 3, 6}};
+        for (int i = 0; i < 40; i++) ev.push_back({i * 1777L, (i % 3 == 2 ? 0x80 : 0x90) | i / 3 % 3, 36 + (i / 3 * 7) % 48, 90});
+        Host a = organ(ev, 2), b = organ(ev, 2, 1024);
+        worst = 0;
+        for (size_t i = 0; i < a.l.size(); i++) worst = std::max<double>(worst, std::fabs(a.l[i] - b.l[i]));
+        check(worst < 1e-3, "organ: same sound at block 128 and 1024", worst);
+        h.c[INSTRUMENT] = 0; h.c[ROOM] = 100; h.play({}, .2); h.play({{0, 0x90, 60, 100}}, 1);
+        check(std::fabs(db(h.rms(0, 1), grand.rms(0, 1))) < .1, "organ: the grand is back afterwards");
     }
     for (int kind : {8, 9, 12}) {
         // Beating between the wires makes the level of a held note swell and fade.
@@ -315,7 +428,26 @@ static int tests() {
         h.c[INSTRUMENT] = 0; h.play({}, .2); h.play({{0, 0x90, 60, 100}}, 1);
         check(h.l == grand.l && h.r == grand.r, "pianos: the grand is unchanged afterwards", kind);
     }
-    for (int kind = 13; kind <= 39; kind++) {
+    {
+        // The Clavinet's switches, on E3: its string is 67.8 cm and the pickups are 4 and 13.8 cm from the end.
+        auto harmonic = [](int n, int pickups, int switches) {
+            Host h; h.c[ROOM] = 0; h.c[INSTRUMENT] = 40;
+            h.play({{0, 0xb0, 16, pickups * 32}, {0, 0xb0, 17, switches * 8}, {0, 0x90, 52, 100}}, .6);
+            double best = 0;
+            for (double bend = 1; bend < 1.03; bend += .0005) {  // stiff strings: partials lie a little high
+                double a = 0, b = 0, turn = 2 * M_PI * n * bend * 440 * std::pow(2, -17 / 12.) / 48000;
+                for (int i = 2400; i < 26400; i++) { double v = h.l[i] * (1 - std::cos(2 * M_PI * (i - 2400) / 24000.)); a += v * std::cos(i * turn); b += v * std::sin(i * turn); }
+                best = std::max(best, std::hypot(a, b));
+            }
+            return best;
+        };
+        check(db(harmonic(5, 1, 15), harmonic(4, 1, 15)) < -10, "clavinet: the centre pickup misses the 5th harmonic");
+        check(db(harmonic(17, 2, 15), harmonic(12, 2, 15)) < -10, "clavinet: the bridge pickup misses the 17th harmonic");
+        check(db(harmonic(1, 3, 15), harmonic(7, 3, 15)) < db(harmonic(1, 0, 15), harmonic(7, 0, 15)) - 10, "clavinet: out of phase has a weaker fundamental");
+        check(db(harmonic(10, 0, 8), harmonic(1, 0, 8)) > 12 + db(harmonic(10, 0, 1), harmonic(1, 0, 1)), "clavinet: Brilliant is brighter than Soft");
+        check(harmonic(1, 0, 0) < 1e-9, "clavinet: silent with no tone switch");
+    }
+    for (int kind = 13; kind <= 41; kind++) {
         if (kind == 18) kind = 26;
         // Which ones have no dampers, so that they ring on when the key is released.
         const bool rings = kind == 13 || (kind >= 15 && kind <= 17) || kind == 28 || (kind >= 36 && kind <= 38);
@@ -324,6 +456,7 @@ static int tests() {
             double c = cents(h, 440 * std::pow(2, (key - 69) / 12.));
             // Tubular bells have no component at the pitch the ear hears. Look an octave above.
             if (kind == 39) c = cents(h, 880 * std::pow(2, (key - 69) / 12.));
+            if (kind == 41) c -= key == 45 ? -4 : key == 93 ? 9 : 0;  // the CP-80's own stretched tuning
             check(std::fabs(c) <= 4, "resonators: in tune (instrument, cents)", kind, c);
         }
         Host h; h.c[INSTRUMENT] = kind; h.play({}, .2); h.play({{0, 0x90, 60, 100}}, 1);

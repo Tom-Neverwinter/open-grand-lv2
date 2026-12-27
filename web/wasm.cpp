@@ -29,5 +29,6 @@ EXPORT(midi) void midi(int a, int b, int c) {
     lv2_atom_sequence_append_event(sequence, sizeof(events) - sizeof(LV2_Atom), &x.e);
 }
 EXPORT(run) void run(int n) { piano->run(uint32_t(n)); clear(); }
+EXPORT(beat) int beat() { return piano->beat(); }
 EXPORT(leftChannel) float* leftChannel() { return left; }
 EXPORT(rightChannel) float* rightChannel() { return right; }

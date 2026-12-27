@@ -29,6 +29,61 @@ summary { cursor: pointer; padding: 8px 0; color: var(--gold); width: max-conten
 .key span { position: absolute; bottom: 6px; left: 0; right: 0; text-align: center; font-size: 12px; color: #4d4a44; pointer-events: none; }
 .black span { color: #c9c5bb; }
 .key.on span { color: #1b1407; }
+#console #logo { display: block; width: fit-content; min-height: 0; margin: 0 auto; padding: 0 .3em; background: none; border: 0; letter-spacing: .3em; color: #b9b3a5; cursor: default; }
+#memory { max-width: 26em; padding: 2.5em 2em; border: 1px solid #8a6a3a; border-radius: 8px; background: #14110d; color: #f1e6d0; text-align: center; font: 18px/1.7 Georgia, serif; }
+#memory::backdrop { background: #000c; }
+#memory strong { display: block; font-size: 1.4em; font-weight: normal; color: #ffd9a0; }
+#memory p { margin: 0 0 1.2em; }
+/* The Conn. On small screens its panels are strips to swipe. On wide ones the tabs form a horseshoe. */
+#console { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 10px; border-radius: 10px; background: #0b0a0a; border: 6px solid #7a4a24; }
+#console[hidden], #plain[hidden] { display: none; }
+#console button { min-height: 0; padding: 0; border: 0; color: #2a2118; background: #e8e0c8; font-size: 11px; line-height: 1.15; }
+#rail, #rockers, #pistons { display: flex; gap: 3px; overflow-x: auto; padding: 2px 2px 6px; }
+#rail .tab { flex: 0 0 46px; height: 66px; border-radius: 3px 3px 22px 22px; white-space: pre-line; background: linear-gradient(var(--lamp, transparent), transparent 55%), var(--colour); }
+#rail .last { margin-right: 10px; }
+#console .red { --colour: #a5122c; color: #fff; }
+#console .maroon { --colour: #6b1020; color: #fff; }
+#console .amber { --colour: #c98320; }
+#console .black { position: static; height: 66px; --colour: #26262a; color: #fff; }
+#console .cream { --colour: #e8e0c8; }
+#console .trem { --colour: #e8e0c8; color: #a5122c; }
+#console .tab[aria-pressed=true] { --lamp: #ff9a3c; box-shadow: 0 0 10px #ff9a3c99; }
+#console .rocker { flex: 0 0 auto; white-space: pre-line; min-width: 58px; height: 36px; padding: 0 6px; border-radius: 3px; box-shadow: inset 0 -5px #b9b094; }
+#console .rocker[aria-pressed=true] { background: #ffd28a; box-shadow: inset 0 5px #b98a3c; }
+#console :is(.tab, .rocker, .piston):focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
+.panel { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; align-content: center; color: #cfc9bb; font-size: 12px; }
+.panel b { flex: 1 0 100%; font-weight: 500; }
+.panel label { display: flex; gap: 6px; align-items: center; flex: 1 0 100%; }
+.panel input { flex: 1; min-width: 60px; accent-color: var(--gold); }
+#lamps { letter-spacing: 4px; color: #ff5a4a; }
+.manual { overflow-x: auto; }
+.manual > div, #pedals { position: relative; height: 130px; touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
+.manual > div { min-width: 700px; }
+#console .key.black { position: absolute; height: 62%; background: #15171a; }
+#console .key.on { background: var(--gold); }
+#console .piston { flex: 0 0 auto; padding: 6px 12px; border-radius: 16px; }
+#console .piston[aria-pressed=true] { background: #ffd28a; }
+.panel select { flex: 1 0 100%; }
+#pedals { height: 70px; }
+#pedals .white { background: #9a6a3c; }
+@media (pointer: coarse) { .manual { overflow-x: hidden; } .manual > div { min-width: 1150px; } #console .rocker, #console .piston { height: 42px; } }
+@media (min-width: 1000px) {
+  main:has(#console:not([hidden])) { max-width: 1500px; }
+  #console { grid-template-columns: repeat(38, minmax(0, 1fr)); container-type: inline-size; gap: 8px 0; }
+  #top { grid-column: 1 / -1; position: relative; height: 23cqw; }
+  #rail { display: block; padding: 0; overflow: visible; }
+  #console #rail .tab { position: absolute; left: var(--x); top: var(--y); width: 2.25cqw; height: 7cqw; margin: 0; rotate: var(--turn); transform-origin: top center; font-size: max(9px, .82cqw); border-radius: 3px 3px 1.1cqw 1.1cqw; }
+  #console #logo { position: absolute; top: 8.6cqw; left: 0; right: 0; font-size: 2cqw; }
+  #rockers { position: absolute; bottom: .5cqw; left: 20cqw; right: 20cqw; justify-content: center; }
+  #rhythm { grid-column: 1 / 10; grid-row: 2; padding-right: 10px; }
+  #solo { grid-column: 10 / 35; grid-row: 2; }
+  #pistons { grid-column: 1 / -1; grid-row: 3; justify-content: center; }
+  #accompaniment { grid-column: 6 / 32; grid-row: 4; }
+  #speakers { grid-column: 32 / -1; grid-row: 4; padding-left: 14px; }
+  #pedals { grid-column: 11 / 27; grid-row: 5; }
+  .manual > div { min-width: 0; height: 150px; }
+}
+@media (max-height: 500px) { .manual > div { height: 96px; } #pedals { height: 50px; } #rail .tab, #console #rail .black { height: 52px; } }
 #playing { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
 #playing p { margin: 0; color: var(--dim); flex: 1 1 340px; }
 #controls { display: grid; gap: 16px 28px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
@@ -49,6 +104,26 @@ label.off { opacity: .4; }
 footer, #status { color: var(--dim); font-size: 14px; }
 #status { margin: 0; min-height: 1.45em; }
 a { color: var(--gold); }
+#listen { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; padding: 8px; color: #e8e0c8; font-size: 13px; border-top: 1px solid #533c28; }
+#listen label { display: flex; gap: 6px; align-items: center; }
+#listen select { max-width: 100%; font-size: 13px; }
+#listen input { width: 110px; accent-color: #ffd28a; }
+#console #listen button { min-height: 32px; font-size: 13px; }
+#listen button:disabled { opacity: .5; }
+#player { display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:12px; border:1px solid var(--line); border-radius:10px; background:#14171c; }
+#player > * { max-width:100%; font-size:14px; }
+#player #title { flex:1 1 180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--gold); font-weight:600; }
+#player #play { min-width:80px; background:var(--gold); color:#18140d; font-weight:600; }
+#timeline { display:flex; align-items:center; gap:10px; width:100%; font-variant-numeric:tabular-nums; color:var(--dim); }
+#seek { flex:1; min-width:40px; }
+#player input { accent-color:var(--gold); }
+#console #rag { width:100%; min-height:34px; font-size:13px; background:#f2c783; }
+#library { display:flex; flex-wrap:wrap; align-items:center; gap:6px; width:100%; padding-bottom:10px; border-bottom:1px solid var(--line); }
+#library b { margin-right:6px; color:var(--dim); font-weight:500; }
+#library button { font-size:14px; min-height:36px; padding:6px 12px; }
+#library #openScore { margin-left:auto; border-color:var(--gold); }
+#player.dragging { outline:2px dashed var(--gold); }
+#player #title { white-space:normal; overflow-wrap:anywhere; }
 </style>
 </head>
 <body>
@@ -65,20 +140,78 @@ a { color: var(--gold); }
   <select id="instrument" aria-label="Instrument"></select>
   <button id="next" aria-label="Next instrument">›</button>
 </div>
+<section id="player" aria-label="Score player">
+  <div id="library" role="group" aria-label="Built-in songs">
+    <b>Play a sequence</b>
+    <button data-song="deck">Deck the Halls</button>
+    <button data-song="carol">Good King Wenceslas</button>
+    <button data-song="voltage">Voltage After Midnight</button>
+    <button data-song="joplinData">The Entertainer</button>
+    <input hidden type="file" id="scoreFile" accept=".mid,.midi,.xml,.musicxml,.wav">
+    <button id="openScore" title="Choose a MIDI or MusicXML score, or drop one onto the player">Open &amp; play file…</button>
+  </div>
+  <strong id="title">The Entertainer · Scott Joplin</strong>
+  <select id="route" aria-label="Parts and keyboard routing">
+    <option value="auto">Both hands</option><option value="right">Right hand</option>
+    <option value="left">Left hand</option><option value="trio">Hands + pedal bass</option>
+    <option value="light">Both hands · lighter bass</option>
+  </select>
+  <button id="play">Play</button><button id="halt">Stop</button>
+  <label>Speed <select id="speed"><option value=".5">50%</option><option value=".75">75%</option><option value="1" selected>100%</option><option value="1.25">125%</option><option value="1.5">150%</option></select></label>
+  <label><input id="repeatScore" type="checkbox"> Loop</label>
+  <div id="timeline"><span id="elapsed">0:00</span><input aria-label="Song position" id="seek" type="range" min="0" step="0.01" value="0"><span id="total"></span></div>
+</section>
 <section aria-label="Keyboard">
-  <div id="scroller"><div id="keyboard"></div></div>
+  <div id="plain"><div id="scroller"><div id="keyboard"></div></div></div>
+  <div id="console" hidden>
+    <div id="top">
+      <div id="rail" role="group" aria-label="Stop tabs"></div>
+      <button id="logo">CONN</button>
+      <div id="rockers" role="group" aria-label="Percussion"></div>
+    </div>
+    <div class="manual" id="solo" aria-label="Solo manual"><div></div></div>
+    <div id="pistons" role="group" aria-label="Modifiers"></div>
+    <div class="manual" id="accompaniment" aria-label="Accompaniment manual"><div></div></div>
+    <div id="pedals" aria-label="Pedals"></div>
+    <div class="panel" id="rhythm" role="group" aria-label="Rhythm"><b>Rhythm <span id="lamps" aria-hidden="true"></span></b></div>
+    <div class="panel" id="speakers" role="group" aria-label="Tibia and reverb"></div>
+    <div id="listen" role="group" aria-label="Conn listening tools">
+      <label>Estimated stops <select id="voiceTest"></select></label>
+      <button class="piston" id="hear">Play solo</button>
+      <button class="piston" id="restore" disabled>Restore setup</button>
+      <button class="piston" id="stopSong">Stop playback</button>
+      <label>Expression <input type="range" id="swell" min="0" max="127" value="127" title="MIDI CC 11"></label>
+    </div>
+  </div>
   <div id="playing">
     <button id="down" aria-label="One octave lower">Octave −</button>
     <button id="up" aria-label="One octave higher">Octave +</button>
     <button id="pedal" aria-pressed="false">Sustain pedal</button>
+    <label id="vibrato" hidden>Vibrato <input type="range" min="0" max="127" value="0"></label>
+    <span id="clavinet" hidden><label>Pickups <select><option value="0">Both</option><option value="1">Centre</option><option value="2">Bridge</option><option value="3">Out of phase</option></select></label>
+      <label><input type="checkbox" value="8" checked> Brilliant</label> <label><input type="checkbox" value="4" checked> Treble</label>
+      <label><input type="checkbox" value="2" checked> Medium</label> <label><input type="checkbox" value="1" checked> Soft</label></span>
     <p id="hint">Click the keys, lower down for louder, and drag to slide. Or use the letters marked on them, with the space bar as the pedal.</p>
   </div>
 </section>
 <details id="more"><summary>Sound controls</summary><div id="controls"></div></details>
-<footer>Every sound is calculated as you play. Except for the concert grand, the instruments are approximations that have not been compared with real ones.
+<footer>Built-in score · <a href="https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=263">The Entertainer</a> by Scott Joplin, Mutopia Project, public domain. MIDI reader · @tonejs/midi 2.0.28 (MIT). Files play locally.<br>Every sound is calculated as you play. Except for the concert grand, the instruments are approximations. Only single notes of the two electric pianos have been compared with recordings of real ones.
 Piano engine: <a href="https://github.com/o-zhu/open_grand">Open Grand</a> by Oliver Zhu, by way of <a href="https://github.com/thales77/open-grand-lv2">Open Grand LV2</a> (MIT).
 Its data is adapted from <a href="https://bitklavier.com/the-bitklavier-grand/">The bitKlavier Grand</a>, Princeton University, and the <a href="https://doi.org/10.5281/zenodo.4116247">Open Database of Spatial Room Impulse Responses</a>, Detmold University of Music (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).</footer>
 </main>
+<dialog id="memory" aria-label="Dedication">
+  <p>In loving memory<strong>Lee and June Winterringer</strong></p>
+  <p>From your grandson</p>
+  <form method="dialog"><button>Close</button></form>
+</dialog>
+<script id="deck" type="text/plain">%DECK%</script>
+<script id="carol" type="text/plain">%CAROL%</script>
+<script id="voltage" type="text/plain">%VOLTAGE%</script>
+<script id="joplinData" type="text/plain">%JOPLIN%</script>
+<script>/* %MIDI_LICENSE% */
+%MIDI_JS%
+</script>
+<script>%SCORE_JS%</script>
 <script id="wasm" type="text/plain">%WASM%</script>
 <script id="params" type="text/plain">%PARAMS%</script>
 <script id="worklet" type="text/plain">
@@ -94,21 +227,77 @@ registerProcessor('open-grand', class extends AudioWorkletProcessor {
     new Uint8Array(e.memory.buffer).set(new Uint8Array(params), place);
     e.start(sampleRate);
     this.song = [];
+    this.index = 0;
+    this.position = 0;
+    this.speed = 1;
+    this.active = new Set();
+    this.live = new Set();
     this.port.onmessage = ({data}) => {
-      if (data.midi) e.midi(...data.midi);
+      if (data.midi) {
+        const [a,k,v] = data.midi, id = ((a&15)<<8)|k;
+        if ((a&240)===144 && v) this.live.add(id);
+        if ((a&240)===128) this.live.delete(id);
+        if ((a&240)!==128 || !this.active.has(id)) e.midi(...data.midi);
+      }
       if (data.control) e.control(...data.control);
-      if (data.song) this.song = data.song.map(([ms, ...m]) => [currentFrame + ms * sampleRate / 1000, ...m]);
+      if (data.speed) {
+        this.speed = data.speed;
+        if (!data.song && this.tempoCC !== undefined) this.play([176,9,this.tempoCC]);
+      }
+      if (data.loop !== undefined) this.loop = data.loop;
+      if (data.song) {
+        for (const id of this.active) this.play([128 | (id>>8), id&255, 0]);
+        if (data.clearLive) this.live.clear();
+        this.tempoCC = undefined;
+        this.song = data.song;
+        this.position = data.position || 0;
+        this.index = 0;
+        this.duration = data.duration || 0;
+        this.serial = data.serial;
+        this.reportAt = 0;
+        // Reconstruct held notes when resuming mid-phrase.
+        const held = new Map(), registration = new Map();
+        while (this.index < this.song.length && this.song[this.index][0] < this.position) {
+          const [,a,k,v] = this.song[this.index++], id = ((a&15)<<8)|k;
+          if (a===176) registration.set(k,[a,k,v]);
+          else if (v) held.set(id,[a,k,v]); else held.delete(id);
+        }
+        for (const m of registration.values()) this.play(m);
+        for (const m of held.values()) this.play(m);
+      }
     };
     this.port.postMessage({ready: true});
   }
+  play(m) {
+    const [a,k,v] = m, id = ((a&15)<<8)|k;
+    if (a===176) {
+      if (k===9) this.tempoCC=v;
+      const value = k===9 ? Math.min(127,Math.max(0,Math.round(((40+1.5*v)*this.speed-40)/1.5))) : v;
+      this.e.midi(176,k,value);
+      this.port.postMessage({serial:this.serial, registration:[k,value]});
+      return;
+    }
+    if (v) this.active.add(id); else this.active.delete(id);
+    if (v || !this.live.has(id)) this.e.midi(...m);
+    this.port.postMessage({played:m});
+  }
   process(_, [[left, right]]) {
     const e = this.e;
-    while (this.song.length && this.song[0][0] < currentFrame + left.length) {
-      const [, ...m] = this.song.shift();
-      e.midi(...m);
-      this.port.postMessage({played: m});
+    if (this.song.length) {
+      this.position += left.length * 1000 / sampleRate * this.speed;
+      while (this.index < this.song.length && this.song[this.index][0] <= this.position)
+        this.play(this.song[this.index++].slice(1));
+      if (this.position >= this.duration && this.index === this.song.length) {
+        if (this.loop && this.duration) { this.position -= this.duration; this.index = 0; }
+        else this.song = [];
+      }
+      if (this.duration && (!this.song.length || currentFrame >= this.reportAt)) {
+        this.port.postMessage({serial:this.serial, position:this.position, done:!this.song.length});
+        this.reportAt = currentFrame + sampleRate/20;
+      }
     }
     e.run(left.length);
+    if (this.beat !== e.beat()) this.port.postMessage({beat: this.beat = e.beat()});
     left.set(new Float32Array(e.memory.buffer, e.leftChannel(), left.length));
     right.set(new Float32Array(e.memory.buffer, e.rightChannel(), left.length));
     return true;
@@ -124,17 +313,17 @@ const status = text => $('status').textContent = text;
 // --- Instruments: [name, value of the Instrument control, room %, width %], as in presets.ttl
 const GROUPS = {
   'Pianos': [['Concert Grand', 0, 100, 100], ['Old Upright', 8, 15, 70], ['Honky-Tonk', 9, 15, 70], ['Fortepiano', 12, 30, 100], ['Harpsichord', 30, 45, 100], ['Clavichord', 31, 10, 100], ['Toy Piano', 17, 15, 100]],
-  'Electric pianos': [['Rhodes-Style', 10], ['Wurlitzer-Style', 11]],
+  'Electric pianos': [['Rhodes-Style', 10], ['Wurlitzer-Style', 11], ['Clavinet-Style', 40, 0, 0], ['CP-80-Style', 41, 0, 0]],
   'Home keyboards': [['PSR-36 Piano', 1], ['PSR-36 Elec. Piano', 4], ['PSR-36 Harpsichord', 5], ['PSR-36 Music Box', 6], ['PSR-36 Vibes', 7],
     ['PSR-36 Brass', 18], ['PSR-36 Horn', 19], ['PSR-36 Flute', 20], ['PSR-36 Oboe', 21], ['PSR-36 Clarinet', 22], ['PSR-36 Strings', 23],
-    ['PSR-36 Jazz Organ', 24], ['PSR-36 Elec. Guitar', 25], ['PSR-16 Piano', 2], ['Conn 552 Organ', 3]],
+    ['PSR-36 Jazz Organ', 24], ['PSR-36 Elec. Guitar', 25], ['PSR-16 Piano', 2], ['Conn Trinidad 553', 3, 25, 100]],
   'Harp, guitars and plucked strings': [['Concert Harp', 13, 80, 100], ['Nylon Guitar', 14, 25, 100], ['Steel-String Guitar', 26, 25, 100], ['Ukulele', 29, 20, 100],
     ['Banjo', 27, 20, 100], ['Koto', 28, 40, 100], ['Upright Bass', 32, 20, 100], ['Pizzicato Strings', 33, 60, 100]],
   'Bells, bars and struck strings': [['Hammered Dulcimer', 15, 40, 100], ['Marimba', 16, 50, 100], ['Vibraphone', 35, 45, 100], ['Xylophone', 36, 40, 100],
     ['Glockenspiel', 37, 50, 100], ['Celesta', 34, 40, 100], ['Kalimba', 38, 25, 100], ['Tubular Bells', 39, 70, 100]],
 };
 // --- Controls: [name, index, min, max, step, start, unit, instruments it affects]
-const LUNE = [0, 8, 9, 12], MODAL = [13, 14, 15, 16, 17, ...Array.from({length: 14}, (_, i) => 26 + i)], ROOMY = [...LUNE, ...MODAL];
+const LUNE = [0, 8, 9, 12], MODAL = [13, 14, 15, 16, 17, ...Array.from({length: 16}, (_, i) => 26 + i)], CONN = 3, WURLITZER = 11, CLAVINET = 40, ROOMY = [...LUNE, ...MODAL, CONN];
 const CONTROLS = [
   ['Output', 0, -36, 12, 1, 0, ' dB'],
   ['Voicing', 1, -1, 1, .05, 0, ''],
@@ -145,7 +334,14 @@ const CONTROLS = [
   ['Touch', 5, ['Balanced', 'Gentle', 'Linear', 'Original'], 0, 0, 0, '', [...ROOMY, 10, 11]],
   ['Quality', 6, ['Eco', 'Balanced', 'Full'], 0, 0, 2, '', LUNE],
 ];
+const HEARD = {
+  10: 'A Rhodes is on the gear list of Daft Punk’s “Discovery”. ',
+  11: 'Daft Punk played a Wurlitzer on “Digital Love”. ',
+  40: 'Stevie Wonder played a Clavinet on “Superstition”. ',
+  41: 'This family of Yamaha electric grands is on Billy Joel’s “My Life” and Keane’s “Somewhere Only We Know”. ',
+};
 let instrument = 0;
+const reverb = make('input', {type: 'range', min: 0, max: 100});  // on the Conn's panel. Moves Concert Room
 const values = Object.fromEntries(CONTROLS.map(c => [c[1], c[5]])), inputs = {};
 
 function setControl(index, value) {
@@ -153,6 +349,7 @@ function setControl(index, value) {
   const {input, output, unit} = inputs[index];
   input.value = value;
   if (output) output.textContent = value + unit;
+  if (index === 2) reverb.value = value;
   send({control: [index, value]});
 }
 for (const [name, index, min, max, step, start, unit, affects] of CONTROLS) {
@@ -167,7 +364,10 @@ for (const [name, index, min, max, step, start, unit, affects] of CONTROLS) {
   $('controls').append(label);
 }
 function choose(value, room = 100, width = 100) {
+  if (instrument === CONN && savedSetup) restoreSetup();
+  stopScore(true);
   instrument = value;
+  updateSwell();
   $('instrument').value = value;
   for (const {input, label, affects} of Object.values(inputs)) {
     input.disabled = affects ? !affects.includes(value) : false;
@@ -175,6 +375,20 @@ function choose(value, room = 100, width = 100) {
   }
   setControl(1, 0); setControl(2, room); setControl(3, width);
   send({control: [10, value]});
+  // The new instrument starts silent, so no key may stay lit.
+  for (const id in holders) { holders[id].clear(); keys[id]?.classList.remove('on'); }
+  const conn = value === CONN;
+  $('route').querySelector('option[value="trio"]').disabled = !conn;
+  if (!conn && $('route').value === 'trio') $('route').value = 'auto';
+  $('console').hidden = !conn;
+  $('plain').hidden = $('pedal').hidden = conn;
+  $('vibrato').hidden = value !== WURLITZER;
+  $('clavinet').hidden = value !== CLAVINET;
+  if (value === CLAVINET) switches();
+  keys = conn ? consoleKeys : pianoKeys;
+  $('hint').textContent = conn ? 'Click the tabs to choose sounds, and the keys to play. Letters play the upper manual. MIDI channel 1 is the upper manual, 2 the lower, 3 the pedals.' : (HEARD[value] ?? '') + HINT;
+  if (conn) { stops[RHYTHM] = 0; sendStops(); }
+  octave(0);
 }
 for (const [label, list] of Object.entries(GROUPS))
   $('instrument').append(make('optgroup', {label}, ...list.map(([text, value]) => make('option', {text, value}))));
@@ -193,7 +407,12 @@ addEventListener('pointerdown', () => byPointer = true, true);
 addEventListener('keydown', () => byPointer = false, true);
 
 // --- Audio. Browsers only allow sound after a click or key press.
-let context, node, starting;
+let context, node, starting, swellGain;
+function updateSwell() {
+  const amount = instrument === CONN ? +$('swell').value / 127 : 1;
+  if (swellGain) swellGain.gain.setTargetAtTime(amount * amount, context.currentTime, .015);
+}
+$('swell').oninput = updateSwell;
 const LOADING = 'Loading the sound engine…';
 const waiting = [];
 function send(message) { if (node) node.port.postMessage(message); else if (starting) waiting.push(message); }
@@ -211,24 +430,47 @@ function start() {
       created.onprocessorerror = () => reject(new Error('the sound engine stopped'));
       created.port.onmessage = ({data}) => {
         if (data.ready) resolve();
+        if (data.serial===serial && data.registration && returnStops) {
+          const [cc,v] = data.registration;
+          stops[cc]=v;
+          showStop[cc](v);
+        }
+        if (data.serial === serial && data.position !== undefined) {
+          moveScore(data.done ? 0 : data.position);
+          if (data.done) stopScore();
+        }
         if (data.played) {
           const [a, key] = data.played;
-          light(key, a === 0x90, 'song');
+          light((a & 15) << 8 | key, (a & 0xf0) === 0x90, 'song');
         }
+        if (data.beat >= 0) $('lamps').textContent = data.beat ? '○○○○○○○○'.slice(0, data.beat - 1) + '●' : '';
       };
     });
     created.onprocessorerror = () => status('The sound engine stopped. Reload the page to restart it.');
-    created.connect(context.destination);
+    swellGain = context.createGain();
+    created.connect(swellGain).connect(context.destination);
+    updateSwell();
     node = created;
     for (const [index, value] of Object.entries(values)) send({control: [+index, value]});
     send({control: [10, instrument]});
+    if (instrument === CONN) sendStops();
     waiting.splice(0).forEach(send);
     if ($('status').textContent === LOADING) status('');
-  })().catch(error => status(`Sound could not start: ${error.message}. Try a current version of Chrome, Edge or Firefox.`));
+  })().catch(error => {
+    waiting.length=0;
+    starting=null;
+    node=null;
+    context?.close().catch(()=>{});
+    context=null;
+    stopScore();
+    status('Audio could not start. '+error.message+' Open the downloaded HTML in Chrome, Edge or Firefox and press Play.');
+  });
 }
 
 // --- Notes. Several sources can hold the same key: mouse, computer keys, MIDI, a song.
-const keys = {}, holders = {};
+// A key is known by its MIDI number, plus 256 on the Conn's lower manual and 512 on its pedals.
+const pianoKeys = {}, consoleKeys = {}, holders = {}, LOWER = 256, PEDALS = 512;
+let keys = pianoKeys;
 function light(key, on, source) {
   const set = holders[key] ??= new Set();
   on ? set.add(source) : set.delete(source);
@@ -236,9 +478,10 @@ function light(key, on, source) {
   return set.size;
 }
 function note(key, velocity, source) {
-  if (key < 21 || key > 108) return;
-  if (velocity) { start(); light(key, true, source); send({midi: [0x90, key, velocity]}); }
-  else if (holders[key]?.has(source) && !light(key, false, source)) send({midi: [0x80, key, 0]});
+  const channel = key >> 8, pitch = key & 255;
+  if (pitch < 21 || pitch > 108) return;
+  if (velocity) { start(); light(key, true, source); send({midi: [0x90 | channel, pitch, velocity]}); }
+  else if (holders[key]?.has(source) && !light(key, false, source)) send({midi: [0x80 | channel, pitch, 0]});
 }
 let pedalDown = false;
 function pedal(value) {
@@ -248,16 +491,30 @@ function pedal(value) {
   send({midi: [0xb0, 64, value]});
 }
 $('pedal').onclick = () => pedal(pedalDown ? 0 : 127);
+function vibrato(value) { $('vibrato').lastElementChild.value = value; send({midi: [0xb0, 1, value]}); }
+$('vibrato').oninput = event => vibrato(+event.target.value);
+// The Clavinet's switches act on the next notes. With all four tone switches off it is silent, like the real one.
+function switches() {
+  const on = [...$('clavinet').querySelectorAll('input:checked')].reduce((sum, e) => sum + +e.value, 0);
+  send({midi: [0xb0, 16, $('clavinet').querySelector('select').value * 32]});
+  send({midi: [0xb0, 17, on * 8]});
+}
+$('clavinet').onchange = switches;
 
 // --- The keyboard on the page
-const isBlack = key => [1, 3, 6, 8, 10].includes(key % 12), WHITE = 100 / 52;
-for (let key = 21, white = 0; key <= 108; key++) {
-  const black = isBlack(key), e = keys[key] = make('div', {className: 'key ' + (black ? 'black' : 'white')}, make('span'));
-  e.dataset.key = key;
-  e.style.left = (black ? white - .3 : white) * WHITE + '%';
-  e.style.width = (black ? .6 : 1) * WHITE + '%';
-  if (!black) white++;
-  $('keyboard').append(e);
+const isBlack = key => [1, 3, 6, 8, 10].includes(key % 12);
+function keyboard(place, map, first, last, manual = 0) {
+  let count = 0, white = 0;
+  for (let key = first; key <= last; key++) count += !isBlack(key);
+  for (let key = first; key <= last; key++) {
+    const black = isBlack(key), e = map[manual + key] = make('div', {className: 'key ' + (black ? 'black' : 'white')}, make('span'));
+    e.dataset.key = manual + key;
+    e.style.left = (black ? white - .3 : white) * 100 / count + '%';
+    e.style.width = (black ? .6 : 1) * 100 / count + '%';
+    if (!black) white++;
+    place.append(e);
+  }
+  place.addEventListener('pointerdown', press);
 }
 const pointers = new Map();
 function pointAt(event) {
@@ -271,13 +528,126 @@ function pointAt(event) {
     note(key, Math.round(45 + 75 * Math.min(1, (event.clientY - box.top) / box.height)), 'p' + event.pointerId);
   }
 }
-$('keyboard').addEventListener('pointerdown', event => {
+function press(event) {
   if (event.button) return;
   event.preventDefault();
   event.target.releasePointerCapture?.(event.pointerId);
   document.activeElement?.blur();
   pointAt(event);
-});
+}
+keyboard($('keyboard'), pianoKeys, 21, 108);
+
+$('logo').onclick = () => $('memory').showModal();
+
+// --- The Conn Trinidad 553. Layout and colours follow a photograph. See src/organ.h for the names.
+keyboard($('solo').firstChild, consoleKeys, 48, 89);
+keyboard($('accompaniment').firstChild, consoleKeys, 41, 84, LOWER);
+keyboard($('pedals'), consoleKeys, 36, 48, PEDALS);
+const stops = {}, showStop = {}, RHYTHM = 3, TEMPO = 9, MODIFIER = 82;  // by MIDI controller number
+function setStop(cc, value) { stops[cc] = value; showStop[cc](value); start(); send({midi: [0xb0, cc, value]}); }
+function sendStops() { for (const cc in stops) { showStop[cc](stops[cc]); send({midi: [0xb0, +cc, stops[cc]]}); } }
+function toggle(cc, className, text, name) {
+  const e = make('button', {className, textContent: text, title: name, onclick: () => { setStop(cc, stops[cc] ? 0 : 127); status(`${name}: ${stops[cc] ? 'on' : 'off'}`); }});
+  e.setAttribute('aria-label', name);
+  stops[cc] = 0;
+  showStop[cc] = value => e.setAttribute('aria-pressed', value > 63);
+  return e;
+}
+// One of several values. Pressing the chosen one again goes back to the first, if that has no button.
+function choice(cc, className, options) {
+  stops[cc] = 0;
+  const buttons = options.map(([text, value, name]) => make('button', {className, textContent: text, title: name ?? text, onclick: () => {
+    setStop(cc, stops[cc] === value ? 0 : value);
+    if (name) status(name);
+  }}));
+  showStop[cc] = now => buttons.forEach((e, i) => e.setAttribute('aria-pressed', options[i][1] === now));
+  return buttons;
+}
+// Tabs from left to right: controller, colour, lettering, full name
+const TABS = [
+  [[14, 'red', 'Tuba\n16', "Pedal Tuba 16'"], [15, 'cream', 'Diap\n16', "Pedal Diapason 16'"], [20, 'cream', 'Bour\n16', "Pedal Bourdon 16'"], [21, 'cream', 'Flute\n8', "Pedal Flute 8'"], [22, 'cream', 'Str\nbass', 'Pedal String Bass'], [23, 'trem', 'Ped\nsus', 'Pedal Sustain']],
+  [[24, 'maroon', 'Tuba\n8', "Accompaniment Tuba 8'"], [25, 'cream', 'Diap\n8', "Accompaniment Diapason 8'"], [26, 'amber', 'Cello\n8', "Accompaniment Cello 8'"], [27, 'maroon', 'Horn\n8', "Accompaniment French Horn 8'"], [28, 'black', 'Acc\nacc\n4', "Accompaniment to Accompaniment 4'"]],
+  [[29, 'cream', 'Tibia\n8', "Accompaniment Tibia 8'"], [30, 'cream', 'Tibia\n4', "Accompaniment Tibia 4'"], [31, 'cream', 'Naz\n2⅔', "Accompaniment Nazard 2⅔'"]],
+  [[85, 'trem', 'Trem\nL', 'General Tremolo Light'], [86, 'trem', 'Trem\nF', 'General Tremolo Full'], [87, 'trem', 'Tibia\nLeslie\ntrem', 'Tibia Leslie Tremolo (fast)'], [89, 'trem', 'Tibia\nLeslie\ncel', 'Tibia Leslie Celeste (slow)']],
+  [[90, 'red', 'Brass\nTrpt\n8', "Solo Brass Trumpet 8'"], [102, 'red', 'Clar\n8', "Solo Clarinet 8'"], [103, 'cream', 'Horn\nDiap\n8', "Solo Horn Diapason 8'"], [104, 'amber', 'Viole\n8', "Solo Viole d'Orchestre 8'"], [105, 'amber', 'Soft\nstr\n8', "Solo Soft String 8'"], [106, 'red', 'Vox\n8', "Solo Vox Humana 8'"], [107, 'black', 'Solo\nsolo\n16', "Solo to Solo 16'"], [108, 'black', 'Uni\noff', 'Solo Unison Off'], [109, 'black', 'Solo\nsolo\n4', "Solo to Solo 4'"], [110, 'maroon', 'Kin\n8', "Solo Kinura 8'"]],
+  ['16', '8', '5⅓', '4', '2⅔', '2', '1⅗', '1'].map((size, i) => [111 + i, 'cream', (size === '2⅔' ? 'Naz\n' : 'Tibia\n') + size, `Solo ${size === '2⅔' ? 'Nazard' : 'Tibia'} ${size}'`]),
+];
+{
+  // Places on the horseshoe, in hundredths of its width: an arc of a circle with a gap after each group.
+  const radius = 77.7, gap = .7, slots = TABS.flat().length + gap * (TABS.length - 1);
+  let slot = .5;
+  for (const group of TABS) {
+    group.forEach(([cc, colour, text, name], i) => {
+      const e = toggle(cc, 'tab ' + colour + (i === group.length - 1 ? ' last' : ''), text, name), turn = (slot++ / slots - .5) * 1.3;
+      e.style.setProperty('--x', 48.9 + radius * Math.sin(turn) + 'cqw');
+      e.style.setProperty('--y', radius * (1 - Math.cos(turn)) + 'cqw');
+      e.style.setProperty('--turn', turn + 'rad');
+      $('rail').append(e);
+    });
+    slot += gap;
+  }
+}
+$('rockers').append(...[['Banjo', "Banjo (16', repeats)"], ['Mandolin', "Mandolin (4', repeats)"], ['Piano', "Piano percussion (16')"], ['Guitar', "Guitar (16')"], ['Harpsi-\nchord', "Harpsichord (8' and 4')"], ['String\nHarp', "String Harp (4')"],
+  ['Single\nTouch', 'Single Touch: percussion only on the first key'], ['Tibia\nRepeat', 'Tibia Repeat']].map(([text, name], i) => toggle(70 + i, 'rocker', text, name)));
+$('rhythm').append(...choice(RHYTHM, 'rocker', ['Tango', 'Rhumba', 'Bossa\nNova', 'March', 'Teen\nBeat', 'Fox\nTrot', 'Waltz', 'Bolero', 'Swing', 'Bounce', 'Dixie-\nland'].map((text, i) => [text, i + 1])));
+const tempo = make('input', {type: 'range', min: 0, max: 127, oninput: () => setStop(TEMPO, +tempo.value)});
+$('rhythm').append(make('label', {}, 'Tempo', tempo));
+stops[TEMPO] = 47;
+showStop[TEMPO] = value => tempo.value = value;
+const registration = make('select', {}, make('option', {text: 'Registration…', value: ''}), ...['Theatre', 'Tibias', 'Strings', 'Reeds', 'Percussion', 'Full Organ', 'Cancel'].map(text => make('option', {text})));
+registration.setAttribute('aria-label', 'Registration');
+registration.onchange = () => { if (!registration.value) return; register(registration.value); start(); sendStops(); status(registration.value); registration.value = ''; };
+$('speakers').append(registration, make('b', {}, 'Tibia'), toggle(80, 'rocker', 'Sustain\nReverb', 'Tibia Sustain Reverb'), toggle(81, 'rocker', 'Sustain\nLong', 'Tibia Sustain Long'),
+  toggle(79, 'rocker', 'Attack\nFast', 'Tibia Attack Fast'), toggle(78, 'rocker', 'Chorus', 'Chorus'), make('label', {}, 'Reverb', reverb));
+reverb.oninput = () => setControl(2, +reverb.value);
+// Ready-made choices of tabs. These are this page's own, not Conn's.
+const REGISTRATIONS = {
+  'Theatre': [15, 20, 25, 29, 30, 86, 87, 111, 112, 114],  // as the plugin starts
+  'Tibias': [20, 29, 30, 86, 87, 112, 114, 115],
+  'Strings': [15, 26, 86, 89, 104, 105, 112],
+  'Reeds': [14, 24, 27, 86, 87, 90, 102, 106],
+  'Percussion': [22, 29, 72, 74],
+  'Full Organ': [14, 15, 20, 24, 25, 26, 29, 30, 86, 87, 90, 103, 104, 109, 111, 112, 114, 116],
+  'Cancel': [],
+};
+function register(name) { for (const cc of [...TABS.flat().map(tab => tab[0]), 70, 71, 72, 73, 74, 75, 76, 77]) stops[cc] = REGISTRATIONS[name].includes(cc) ? 127 : 0; }
+register('Theatre');
+// Compare estimates at the same pitches, with no room, modulation or other stops.
+const estimates = [102, 110, 113, 117, 118, 21];
+for (const cc of estimates) {
+  const name = TABS.flat().find(tab => tab[0] === cc)[3];
+  $('voiceTest').append(make('option', {text: name, value: cc}));
+}
+let savedSetup;
+function restoreSetup() {
+  perform([]);
+  Object.assign(stops, savedSetup.stops);
+  setControl(1, savedSetup.tone);
+  setControl(2, savedSetup.room);
+  sendStops();
+  savedSetup = null;
+  $('restore').disabled = true;
+  status('Original registration restored.');
+}
+$('restore').onclick = restoreSetup;
+$('stopSong').onclick = () => perform([]);
+$('hear').onclick = () => {
+  const cc = +$('voiceTest').value;
+  savedSetup ??= {stops: {...stops}, tone: values[1], room: values[2]};
+  $('restore').disabled = false;
+  start();
+  for (const id in stops) if (+id !== TEMPO) stops[id] = +id === cc ? 127 : 0;
+  setControl(1, 0);
+  setControl(2, 0);
+  sendStops();
+  const notes = cc === 21 ? [36, 41, 43, 48].map(k => k + PEDALS) : [48, 53, 60, 65, 72, 77, 84];
+  perform(notes.map((key, i) => [150 + 750 * i, key, 90, 590]));
+  status('Isolated stop. Restore setup returns to your original registration and room.');
+  $('hear').focus();
+};
+// Conn's six buttons, one always in.
+$('pistons').append(...choice(MODIFIER, 'piston', [['Normal', 0, 'Normal'], ['No Trem', 1, 'No Trem: no tremolo or Leslie'], ['Bright', 2, 'Bright'], ['Tibia', 3, 'Tibia: mutes the solo voices'], ['Mellow', 4, 'Mellow'], ['Full', 5, 'Full']]));
+
 addEventListener('pointermove', event => { if (pointers.has(event.pointerId)) pointAt(event); });
 function lift(event) {
   const key = pointers.get(event.pointerId);
@@ -292,17 +662,21 @@ const CODES = ['KeyA', 'KeyW', 'KeyS', 'KeyE', 'KeyD', 'KeyF', 'KeyT', 'KeyG', '
 const typed = new Map();
 let base = 60;
 function octave(by) {
-  base = Math.min(84, Math.max(24, base + by));
+  base = instrument === CONN ? Math.min(72, Math.max(48, base + by)) : Math.min(84, Math.max(24, base + by));
   for (const e of Object.values(keys)) e.firstChild.textContent = '';
   CODES.forEach((code, i) => { if (keys[base + i]) keys[base + i].firstChild.textContent = code === 'Semicolon' ? ';' : code.slice(3); });
-  const box = $('scroller');
-  const from = keys[base].offsetLeft, range = keys[base + 16].offsetLeft + keys[base + 16].offsetWidth - from;
-  box.scrollLeft = from - Math.max(0, (box.clientWidth - range) / 2);
+  const show = (box, first) => {
+    const from = keys[first].offsetLeft, range = keys[first + 16].offsetLeft + keys[first + 16].offsetWidth - from;
+    box.scrollLeft = from - Math.max(0, (box.clientWidth - range) / 2);
+  };
+  if (instrument !== CONN) return show($('scroller'), base);
+  show($('solo'), base);
+  show($('accompaniment'), LOWER + Math.max(48, base - 12));
 }
 $('down').onclick = () => octave(-12);
 $('up').onclick = () => octave(12);
 addEventListener('keydown', event => {
-  if (event.ctrlKey || event.metaKey || event.altKey || event.target.tagName === 'SELECT') return;
+  if (event.ctrlKey || event.metaKey || event.altKey || event.target.matches('select, input:not([type=checkbox])')) return;
   if (event.code === 'Space' && !['BUTTON', 'INPUT', 'A'].includes(event.target.tagName)) {
     event.preventDefault();
     if (!event.repeat) pedal(127);
@@ -336,8 +710,12 @@ $('connect').onclick = async () => {
     const listen = () => {
       for (const input of access.inputs.values()) input.onmidimessage = ({data: [a, b, c]}) => {
         const type = a & 0xf0;
-        if (type === 0x90 || type === 0x80) note(b, type === 0x90 ? c : 0, 'midi' + input.id);
+        const manual = instrument === CONN && (a & 15) < 3 ? (a & 15) << 8 : 0;
+        if (type === 0x90 || type === 0x80) note(manual + b, type === 0x90 ? c : 0, 'midi' + input.id);
+        else if (type === 0xb0 && instrument === CONN && b === 11) { $('swell').value = c; updateSwell(); }
+        else if (type === 0xb0 && instrument === CONN && showStop[b]) setStop(b, c);
         else if (type === 0xb0 && b === 64) pedal(c);
+        else if (type === 0xb0 && b === 1) vibrato(c);
         else if (type === 0xb0 && (b === 66 || b === 67)) send({midi: [0xb0, b, c]});
       };
       const names = [...access.inputs.values()].filter(i => i.state === 'connected').map(i => i.name);
@@ -350,13 +728,19 @@ $('connect').onclick = async () => {
 
 // --- Songs: [milliseconds, status, key, velocity]
 function perform(notes) {
-  const events = notes.flatMap(([at, key, velocity, length]) => [[at, 0x90, key, velocity], [at + length, 0x80, key, 0]]);
+  const events = notes.flatMap(([at, key, velocity, length]) => [[at, 0x90 | key >> 8, key & 255, velocity], [at + length, 0x80 | key >> 8, key & 255, 0]]);
   events.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  for (const key in holders) if (holders[key].has('song') && !light(key, false, 'song')) send({midi: [0x80, +key, 0]});
+  stopScore();
   start();
-  send({song: events});
+  send({song: events, speed:1});
 }
 $('phrase').onclick = () => {
+  if (instrument === CONN) {  // melody above, chords below, bass on the pedals
+    const melody = [[0, 76, 2], [2, 74, 1], [3, 72, 1], [4, 76, 2], [6, 79, 2], [8, 81, 2], [10, 79, 1], [11, 77, 1], [12, 76, 1], [13, 74, 1], [14, 71, 2], [16, 72, 4]];
+    const bars = [[36, 60, 64, 67], [45, 60, 64, 69], [41, 60, 65, 69], [43, 59, 65, 67], [36, 60, 64, 67]], beat = 330;
+    return perform([...melody.map(([at, key, length]) => [100 + at * beat, key, 90, length * beat - 30]),
+      ...bars.flatMap(([bass, ...chord], i) => [[100 + i * 4 * beat, PEDALS + bass, 90, 3.6 * beat], ...chord.map(key => [100 + i * 4 * beat, LOWER + key, 90, 3.8 * beat])])]);
+  }
   const notes = [];
   let t = 100;
   for (const key of [48, 55, 60, 64, 67, 72, 76, 79]) { notes.push([t, key, 80, 900]); t += 220; }
@@ -366,12 +750,161 @@ $('phrase').onclick = () => {
 };
 $('run').onclick = () => {
   const up = [];
-  for (let key = 36; key <= 96; key++) if (!isBlack(key)) up.push(key);
+  for (let key = 36; key <= 96; key++) if (!isBlack(key) && keys[key]) up.push(key);
   perform([...up, ...up.slice(0, -1).reverse()].map((key, i) => [100 + i * 45, key, 60 + i % 35, 60]));
 };
 
-choose(0);
-octave(0);
+// Only the score player schedules notes. It leaves the user's registration intact.
+let score = [], duration = 0, position = 0, serial = 0, playing = false, builtin = true;
+const clockText = ms => Math.floor(ms/60000)+':'+String(Math.floor(ms/1000)%60).padStart(2,'0');
+function moveScore(ms) {
+  position = ms;
+  $('elapsed').textContent = clockText(ms);
+  $('seek').value = ms/1000;
+}
+function setPlaying(on) { playing = on; $('play').textContent = on ? 'Pause' : 'Play'; }
+let scoreControls = null, returnStops = null;
+function stopScore(clearLive=false, pause=false) {
+  send({song:[], clearLive, serial:++serial});
+  if (returnStops) {
+    Object.assign(stops,returnStops);
+    returnStops=null;
+    sendStops();
+  }
+  setPlaying(false);
+  if (!pause) moveScore(0);
+}
+function loadScore(notes, title, original) {
+  const valid = notes.filter(([at,k,v,len,ch]) => Number.isInteger(k) && k>=21 && k<=108 && at>=0 && len>0 && Number.isFinite(at+len) && v>0 && Number.isInteger(ch) && ch>=0);
+  if (!valid.length || valid.length > 150000) throw Error('Choose a score with 1–150,000 playable notes.');
+  stopScore();
+  builtin = original;
+  score = valid;
+  duration = valid.reduce((end,[t,,,l])=>Math.max(end,t+l),0);
+  $('seek').max = duration/1000;
+  $('total').textContent = clockText(duration);
+  $('title').textContent = title;
+  scoreControls = notes.registration || null;
+  markSong(builtin?'joplinData':'');
+  const labels = builtin ? ['Both hands','Right hand','Left hand','Hands + pedal bass'] :
+    ['All on upper','Split at C4','Channels / staves','Split + pedal bass'];
+  [...$('route').options].forEach((o,i)=>{
+    if (o.value === 'light') o.hidden = o.disabled = !builtin;
+    else o.textContent = labels[i];
+  });
+  $('route').value = scoreControls ? 'left' : 'auto';
+}
+function loadRag() {
+  loadScore(readMidi(bytes('joplinData')), 'The Entertainer · Scott Joplin', true);
+}
+function playScore() {
+  const mode = $('route').value, events = [];
+  for (const [at,pitch,v,length,channel] of score) {
+    // Mutopia 263: optional A/B test. Both sub-C2 notes have a matching
+    // octave above, at 5.833 s and 192.500 s. Leave the original score intact.
+    if (builtin && mode==='light' && channel===1 && pitch<36 &&
+        score.some(([t,k,,d,ch])=>ch===channel && t===at && d===length && k===pitch+12)) continue;
+    if (builtin && ((mode==='right' && channel!==0) || (mode==='left' && channel!==1))) continue;
+    let ch = builtin ? channel : mode==='left' ? (channel<=2 ? channel : 0) : mode==='auto' ? 0 : +(pitch<60);
+    let k = pitch;
+    if (instrument!==CONN) ch = 0;
+    else if (mode==='trio' && ch===1 && k<48) { ch=2; while (k<36) k+=12; }
+    events.push([at,144|ch,k,v],[at+length,128|ch,k,0]);
+  }
+  const song = scheduleScore(events);
+  if (position>=duration) moveScore(0);
+  start();
+  if (instrument===CONN && scoreControls) returnStops ??= {...stops};
+  else if (instrument===CONN && stops[RHYTHM]) setStop(RHYTHM,0);
+  send({song:returnStops ? addRegistration(song,scoreControls) : song, duration, position, serial:++serial, speed:+$('speed').value, loop:$('repeatScore').checked});
+  setPlaying(true);
+}
+$('play').onclick = () => playing ? stopScore(false,true) : playScore();
+$('halt').onclick = () => stopScore();
+$('speed').onchange = () => { if (playing) send({speed:+$('speed').value}); };
+$('repeatScore').onchange = () => send({loop:$('repeatScore').checked});
+$('route').onchange = () => { if (playing) playScore(); };
+$('seek').oninput = () => { moveScore(1000*+$('seek').value); if (playing) playScore(); };
+const songButtons = [...document.querySelectorAll('#library [data-song]')];
+function markSong(id) {
+  for (const button of songButtons) button.setAttribute('aria-pressed',button.dataset.song===id);
+}
+function startSequence(id, message='') {
+  const button=songButtons.find(b=>b.dataset.song===id);
+  if (id==='joplinData') loadRag();
+  else {
+    if (instrument!==CONN) choose(CONN,25);
+    loadScore(readMidi(bytes(id)),button.textContent,false);
+  }
+  markSong(id);
+  playScore();
+  status(message || (scoreControls ? 'Automatic stops and rhythm. Stop restores your setup.' : 'Playing The Entertainer.'));
+}
+let importId=0;
+for (const button of songButtons) button.onclick=()=>{
+  ++importId;
+  startSequence(button.dataset.song);
+};
+// A recording has no note events. For our own renders use the matching bundled
+// sequence by filename, explicitly identifying the substitution to the player.
+const recordings = new Map([['deck-the-halls','deck'],['good-king-wenceslas','carol'],
+  ['voltage-after-midnight','voltage'],['the-entertainer-conn-553-v2','joplinData'],
+  ['the-entertainer-conn-553','joplinData']]);
+async function openSequence(file) {
+  if (!file) return;
+  const current=++importId;
+  try {
+    if (/\.wav$/i.test(file.name)) {
+      const id=recordings.get(file.name.slice(0,-4).toLowerCase());
+      if (!id) throw Error('WAV is recorded audio. Choose a .mid or .musicxml score, or click a song title.');
+      startSequence(id,'That file is a recording. Playing the matching built-in MIDI by filename.');
+      return;
+    }
+    if (file.size > 8*1024*1024) throw Error('Choose a sequence under 8 MB.');
+    const xml = /\.(musicxml|xml)$/i.test(file.name);
+    const notes=xml ? readScore(await file.text()) : readMidi(await file.arrayBuffer());
+    if (current!==importId) return;
+    loadScore(notes,file.name,false);
+    if (scoreControls && instrument!==CONN) choose(CONN,25);
+    const first=score.reduce((t,n)=>Math.min(t,n[0]),Infinity);
+    if (first>1000) moveScore(first-80);
+    if (context?.state==='suspended') {
+      status('File loaded. Press Play to enable sound.');
+      return;
+    }
+    playScore();
+    status(scoreControls ? 'Conn sequence loaded with automatic stops and rhythm.' :
+      first>1000 ? 'Skipped '+(first/1000).toFixed(1)+' seconds of leading silence.' :
+      xml ? 'Playing in written order without repeat jumps.' : 'Playing MIDI. Drum channel 10 is skipped.');
+  } catch (err) { status('Could not open '+file.name+'. '+String(err.message || err)); }
+}
+$('openScore').onclick = () => { start(); $('scoreFile').click(); };
+$('scoreFile').onchange = () => {
+  const file=$('scoreFile').files[0];
+  $('scoreFile').value='';
+  openSequence(file);
+};
+addEventListener('dragover',event=>{
+  if (!event.dataTransfer.types.includes('Files')) return;
+  event.preventDefault();
+  $('player').classList.add('dragging');
+});
+addEventListener('dragleave',event=>{ if (!event.relatedTarget) $('player').classList.remove('dragging'); });
+addEventListener('drop',event=>{
+  if (!event.dataTransfer.files.length) return;
+  event.preventDefault();
+  $('player').classList.remove('dragging');
+  start();
+  openSequence(event.dataTransfer.files[0]);
+});
+$('rhythm').append(make('button',{id:'rag',className:'rocker',textContent:'The Entertainer',title:'Play Joplin and loop',onclick:()=>{
+  if (!builtin) loadRag();
+  moveScore(0); $('repeatScore').checked = true; playScore();
+}}));
+loadRag();
+const HINT = $('hint').textContent;
+if (location.hash === '#conn' || location.pathname.endsWith('/Conn-553.html')) choose(CONN, 25);
+else choose(0);
 if (matchMedia('(pointer: coarse)').matches) setControl(6, 1);  // phones and tablets have less power to spare
 addEventListener('resize', () => octave(0));
 $('more').open = innerWidth > 700 && innerHeight > 700;

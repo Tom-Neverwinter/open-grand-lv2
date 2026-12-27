@@ -4,7 +4,7 @@
 Needs "pip install ziglang" for the compiler, and the LV2 headers:
     python web/build.py /path/to/lv2/include
 """
-import base64
+from package_page import package
 import subprocess
 import sys
 import tempfile
@@ -20,11 +20,4 @@ with tempfile.TemporaryDirectory() as tmp:
                     f"-I{root / 'src'}", f"-I{tmp}", f"-I{sys.argv[1]}",
                     str(root / "web/wasm.cpp"), "-o", f"{tmp}/plugin.wasm"], check=True)
     wasm = Path(tmp, "plugin.wasm").read_bytes()
-page = (root / "web/index.html").read_text(encoding="utf-8")
-for name, data in (("WASM", wasm), ("PARAMS", (root / "vendor/open_grand/src/audio/lune.bin").read_bytes())):
-    assert page.count(f"%{name}%") == 1
-    page = page.replace(f"%{name}%", base64.b64encode(data).decode())
-out = root / "demo/open-grand.html"
-out.parent.mkdir(exist_ok=True)
-out.write_text(page, encoding="utf-8")
-print(f"{out} ({out.stat().st_size / 1e6:.1f} MB)")
+package(wasm)

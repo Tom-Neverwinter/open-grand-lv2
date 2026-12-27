@@ -19,7 +19,7 @@
 <urn:open-grand-lv2:preset:wide-nocturne> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Wide Nocturne" ; rdfs:seeAlso <presets.ttl> .
 <urn:open-grand-lv2:preset:psr-36-piano> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "PSR-36 Piano" ; rdfs:seeAlso <presets.ttl> .
 <urn:open-grand-lv2:preset:psr-16-piano> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "PSR-16 Piano" ; rdfs:seeAlso <presets.ttl> .
-<urn:open-grand-lv2:preset:conn-552-organ> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Conn 552 Organ" ; rdfs:seeAlso <presets.ttl> .
+<urn:open-grand-lv2:preset:conn-trinidad-553> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Conn Trinidad 553" ; rdfs:seeAlso <presets.ttl> .
 <urn:open-grand-lv2:preset:psr-36-elec-piano> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "PSR-36 Elec. Piano" ; rdfs:seeAlso <presets.ttl> .
 <urn:open-grand-lv2:preset:psr-36-harpsichord> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "PSR-36 Harpsichord" ; rdfs:seeAlso <presets.ttl> .
 <urn:open-grand-lv2:preset:psr-36-music-box> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "PSR-36 Music Box" ; rdfs:seeAlso <presets.ttl> .
@@ -58,7 +58,8 @@
 <urn:open-grand-lv2:preset:tubular-bells> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Tubular Bells" ; rdfs:seeAlso <presets.ttl> .
 
 # Folders of presets, which keep the lists short on small screens.
-<urn:open-grand-lv2:bank:grand> a pset:Bank ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Concert Grand" .
+# Zynthian drops the bank's name from the front of a preset's, and cannot load one left without a name.
+<urn:open-grand-lv2:bank:grand> a pset:Bank ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Grand Piano" .
 <urn:open-grand-lv2:bank:pianos> a pset:Bank ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Other Pianos" .
 <urn:open-grand-lv2:bank:family> a pset:Bank ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "PSR and Conn" .
 <urn:open-grand-lv2:bank:electric> a pset:Bank ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Electric Pianos" .
@@ -73,3 +74,5 @@
     ui:binary <zynthian_widget_open_grand.py> ;
     zyngui:apiVersion 1 ;
     zyngui:help <zynthian_widget_open_grand.html> .
+<urn:open-grand-lv2:preset:clavinet-style> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Clavinet-Style" ; rdfs:seeAlso <presets.ttl> .
+<urn:open-grand-lv2:preset:cp-80-style> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "CP-80-Style" ; rdfs:seeAlso <presets.ttl> .

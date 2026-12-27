@@ -1,13 +1,15 @@
 # -*- coding: utf-8 -*-
-# Open Grand LV2: Zynthian widget. Shows the strings, keys and pedals of the piano.
+# Open Grand LV2: Zynthian widget. Shows the strings, keys and pedals of the piano, or the console of the Conn.
 #
 # The plugin packs its state into whole numbers (see updateDisplay() in open_grand.cpp):
 #   strings_1..22  four strings each, 6 bits per string: level 0-31 (2 dB steps), then 32 if struck
 #   keys_1..4      22 keys each, one bit per held key
 #   pedals         sustain, sostenuto and soft, 7 bits each
 
+import math
 import tkinter
 
+from zyncoder.zyncore import lib_zyncore
 from zyngui import zynthian_gui_config
 from zyngui import zynthian_widget_base
 
@@ -32,6 +34,43 @@ PEDAL = "#2a323d"
 ACCENT = "#e3b25c"
 DIM_TEXT = "#a4adb8"
 TAB = "#1a1e24"
+
+# The Conn Trinidad 553, as on the browser page (web/index.html): controller, colour, lettering
+CONN = 3  # value of the instrument control
+RED, MAROON, AMBER, CREAM, BLACK_TAB = "#a5122c", "#6b1020", "#c98320", "#e8e0c8", "#26262a"
+INK, LAMP, LIT = "#2a2118", "#ff9a3c", "#ffd28a"
+SMALL_FONT = "DejaVu Sans Condensed"  # Zynthian's own font is too wide for the stop tabs
+ARCS = (
+    (((14, RED, "Tuba\n16"), (15, CREAM, "Diap\n16"), (20, CREAM, "Bour\n16"), (21, CREAM, "Flute\n8"), (22, CREAM, "Str\nbass"), (23, CREAM, "Ped\nsus")),
+     ((24, MAROON, "Tuba\n8"), (25, CREAM, "Diap\n8"), (26, AMBER, "Cello\n8"), (27, MAROON, "Horn\n8"), (28, BLACK_TAB, "Acc\nacc\n4")),
+     ((29, CREAM, "Tibia\n8"), (30, CREAM, "Tibia\n4"), (31, CREAM, "Naz\n2⅔")),
+     ((85, CREAM, "Trem\nL"), (86, CREAM, "Trem\nF"), (87, CREAM, "Tibia\nLesl\ntrem"), (89, CREAM, "Tibia\nLesl\ncel"))),
+    (((90, RED, "Brass\nTrpt\n8"), (102, RED, "Clar\n8"), (103, CREAM, "Horn\nDiap\n8"), (104, AMBER, "Viole\n8"), (105, AMBER, "Soft\nstr\n8"),
+      (106, RED, "Vox\n8"), (107, BLACK_TAB, "Solo\nsolo\n16"), (108, BLACK_TAB, "Uni\noff"), (109, BLACK_TAB, "Solo\nsolo\n4"), (110, MAROON, "Kin\n8")),
+     ((111, CREAM, "Tibia\n16"), (112, CREAM, "Tibia\n8"), (113, CREAM, "Tibia\n5⅓"), (114, CREAM, "Tibia\n4"), (115, CREAM, "Naz\n2⅔"),
+      (116, CREAM, "Tibia\n2"), (117, CREAM, "Tibia\n1⅗"), (118, CREAM, "Tibia\n1"))),
+)
+TREMOLOS = (23, 85, 86, 87, 89)  # red lettering
+RHYTHM, TEMPO, MODIFIER = 3, 9, 82
+# Buttons: controller, the value it sets, lettering. A value of None switches between on and off.
+ROWS = (
+    tuple((70 + i, None, t) for i, t in enumerate(("Banjo", "Mandolin", "Piano", "Guitar", "Harpsi-\nchord", "String\nHarp", "Single\nTouch", "Tibia\nRepeat"))),
+    tuple((RHYTHM, i + 1, t) for i, t in enumerate(("Tango", "Rhumba", "Bossa\nNova", "March", "Teen\nBeat", "Fox\nTrot", "Waltz", "Bolero", "Swing", "Bounce", "Dixie-\nland")))
+    + ((TEMPO, -4, "Tempo\n−"), (TEMPO, 4, "Tempo\n+")),
+    tuple((MODIFIER, i, t) for i, t in enumerate(("Normal", "No\nTrem", "Bright", "Tibia", "Mellow", "Full")))
+    + ((80, None, "Sustain\nReverb"), (81, None, "Sustain\nLong"), (79, None, "Attack\nFast"), (78, None, "Chorus")),
+    tuple(("registration", t, t) for t in ("Theatre", "Tibias", "Strings", "Reeds", "Percussion", "Full Organ", "Cancel")),
+)
+REGISTRATIONS = {
+    "Theatre": (15, 20, 25, 29, 30, 86, 87, 111, 112, 114),  # as the plugin starts
+    "Tibias": (20, 29, 30, 86, 87, 112, 114, 115),
+    "Strings": (15, 26, 86, 89, 104, 105, 112),
+    "Reeds": (14, 24, 27, 86, 87, 90, 102, 106),
+    "Percussion": (22, 29, 72, 74),
+    "Full Organ": (14, 15, 20, 24, 25, 26, 29, 30, 86, 87, 90, 103, 104, 109, 111, 112, 114, 116),
+    "Cancel": (),
+}
+REGISTERED = [tab[0] for arc in ARCS for group in arc for tab in group] + list(range(70, 78))
 
 
 def blend(a, b, t):
@@ -79,9 +118,18 @@ class zynthian_widget_open_grand(zynthian_widget_base.zynthian_widget_base):
             self.tabs.append((c.create_rectangle(0, 0, 0, 0, width=0, fill=TAB, tags=tag),
                               c.create_rectangle(0, 0, 0, 0, width=0, fill=TAB, tags=tag),
                               c.create_text(0, 0, fill=DIM_TEXT, text=PAGES[i], tags=tag)))
-            c.tag_bind(tag, '<ButtonPress-1>', lambda event, name=PAGES[i]: self.show_page(name))
         # The controls of the page, for the fullscreen option, which hides the knobs
         self.values = [c.create_text(0, 0, anchor='w', fill=DIM_TEXT, state='hidden') for _ in range(4)]
+        self.piano_items = self.strings + self.glows + self.pedal_boxes + self.pedal_fills + self.pedal_names + [self.felt]
+
+        self.conn = False
+        # shortcut: does not follow stops switched from a MIDI controller, needs output ports from the plugin
+        self.stops = {cc: 0 for cc in REGISTERED + [78, 79, 80, 81, RHYTHM, MODIFIER]}
+        self.stops[TEMPO] = 47
+        self.stops.update({cc: 127 for cc in REGISTRATIONS["Theatre"]})
+        self.stops_sent = False
+        self.spots = []  # what can be touched: x0, y0, x1, y1, action
+        c.bind('<ButtonPress-1>', self.on_press)
 
     def forget(self):
         """Forget what is drawn, so the next refresh draws everything"""
@@ -89,13 +137,15 @@ class zynthian_widget_open_grand(zynthian_widget_base.zynthian_widget_base):
         self.drawn_ports = {}
         self.drawn_keys = [None] * 88
         self.drawn_pedals = [None] * 3
-        self.drawn_page = None
+        self.drawn_page = ''  # not None, which means no page
         self.drawn_values = [None] * 4
 
     # --- Layout ---------------------------------------------------------------------
 
     def on_size(self, event):
-        if not super().on_size(event):
+        before = self.width, self.height
+        super().on_size(event)  # Zynthian 2601 and older do not return whether the size changed
+        if (self.width, self.height) == before:
             return False
         self.layout()
         return True
@@ -105,6 +155,11 @@ class zynthian_widget_open_grand(zynthian_widget_base.zynthian_widget_base):
         self.ready = w >= 100 and h >= 100
         if not self.ready:
             return
+        c.delete("conn")
+        self.spots = []
+        self.lamps = {}
+        for item in self.piano_items:
+            c.itemconfigure(item, state='hidden' if self.conn else 'normal')
         family = zynthian_gui_config.font_family
         gap = max(2, h // 90)
         tab_h = max(24, min(46, int(h * 0.11)))
@@ -117,9 +172,10 @@ class zynthian_widget_open_grand(zynthian_widget_base.zynthian_widget_base):
             c.coords(line, x0, gap + tab_h - 3, x1, gap + tab_h)
             c.coords(text, (x0 + x1) // 2, gap + tab_h // 2 - 1)
             c.itemconfigure(text, font=(family, -max(10, int(tab_h * 0.4))))
+            self.spots.append((x0, 0, x1, gap + tab_h, lambda name=PAGES[i]: self.show_page(name)))
 
         top = tab_h + 2 * gap
-        fullscreen = self.knobs_hidden()
+        fullscreen = self.knobs_hidden() and not self.conn
         for i, item in enumerate(self.values):
             c.coords(item, gap + i * w // 4, top + gap + int(h * 0.04))
             c.itemconfigure(item, font=(family, small), state='normal' if fullscreen else 'hidden')
@@ -128,7 +184,7 @@ class zynthian_widget_open_grand(zynthian_widget_base.zynthian_widget_base):
 
         # Keyboard: 52 white keys across the width
         key_w = (w - 2 * gap) / 52
-        key_h = int(h * 0.205)
+        key_h = int(h * (0.11 if self.conn else 0.205))
         key_y = h - gap - key_h
         line = 1 if key_w >= 4 else 0
         felt_h = max(3, h // 72)
@@ -163,7 +219,67 @@ class zynthian_widget_open_grand(zynthian_widget_base.zynthian_widget_base):
             c.coords(self.pedal_boxes[i], x - box_w // 2, self.pedal_top, x + box_w // 2, self.pedal_top + self.pedal_h)
             c.coords(self.pedal_names[i], x, self.pedal_top + self.pedal_h + gap)
             c.itemconfigure(self.pedal_names[i], font=(family, small))
+        if self.conn:
+            self.layout_conn(top, key_y - gap, gap)
         self.forget()
+
+    def layout_conn(self, top, bottom, gap):
+        """Stop tabs in two arcs, with rows of buttons below"""
+        c, w = self.widget_canvas, self.width
+        row_h = int((bottom - top) * 0.112)
+        arcs_h = bottom - top - len(ROWS) * (row_h + gap)
+        bend = arcs_h * 0.17  # how much lower the ends of an arc are
+        tab_h = (arcs_h - bend) / 2 - gap
+        half = w / 2 - gap
+        radius = (half * half + bend * bend) / (2 * bend)
+        widest = math.asin(half / radius)
+        font = (SMALL_FONT, -max(8, int(w / 60)))
+        for row, groups in enumerate(ARCS):
+            slots = sum(len(group) for group in groups) + 0.5 * (len(groups) - 1)
+            tab_w = 2 * half / slots * 0.92
+            slot = 0.5
+            for group in groups:
+                for cc, colour, text in group:
+                    turn = (slot / slots * 2 - 1) * widest
+                    x = w / 2 + radius * math.sin(turn)
+                    y = top + row * (tab_h + gap) + radius * (1 - math.cos(turn))
+
+                    def place(points):
+                        return [v for a, b in points for v in (x + a * math.cos(turn) - b * math.sin(turn),
+                                                               y + a * math.sin(turn) + b * math.cos(turn))]
+                    r = tab_w / 2
+                    curve = [(r * math.cos(a * math.pi / 8), tab_h - r + r * math.sin(a * math.pi / 8)) for a in range(9)]
+                    c.create_polygon(place([(-r, 0), (r, 0)] + curve), fill=colour, tags="conn")
+                    lamp = c.create_polygon(place([(-r, 0), (r, 0), (r, tab_h * 0.3), (-r, tab_h * 0.3)]), fill=colour, tags="conn")
+                    ink = RED if cc in TREMOLOS else INK if colour in (CREAM, AMBER) else "#ffffff"
+                    c.create_text(*place([(0, tab_h * 0.57)]), text=text, font=font, fill=ink, justify='center',
+                                  angle=-math.degrees(turn), tags="conn")
+                    self.lamps.setdefault(cc, []).append((lamp, None, colour, LAMP))
+                    self.spots.append((x - r, y, x + r, y + tab_h, lambda cc=cc: self.press(cc, None)))
+                    slot += 1
+                slot += 0.5
+        # The name plate, in the space under the arcs
+        y = top + arcs_h - gap - bend * 0.3
+        c.create_text(w / 2, y, text="C O N N", fill="#b9b3a5", font=(SMALL_FONT, -max(10, int(bend * 0.55))), tags="conn")
+        self.spots.append((w / 2 - 50, y - bend / 2, w / 2 + 50, y + bend / 2, self.show_memory))
+        for row, buttons in enumerate(ROWS):
+            y = top + arcs_h + row * (row_h + gap)
+            step = (w - gap) / len(buttons)
+            for i, (cc, value, text) in enumerate(buttons):
+                x0, x1 = gap + i * step, (i + 1) * step
+                box = c.create_rectangle(x0, y, x1, y + row_h, width=0, fill=CREAM, tags="conn")
+                c.create_text((x0 + x1) / 2, y + row_h / 2, text=text, font=font, fill=INK, justify='center', tags="conn")
+                self.lamps.setdefault(cc, []).append((box, value, CREAM, LIT))
+                self.spots.append((x0, y, x1, y + row_h, lambda cc=cc, value=value: self.press(cc, value)))
+        for cc in self.stops:
+            self.light(cc)
+
+    def show_memory(self):
+        c, w, h = self.widget_canvas, self.width, self.height
+        c.create_rectangle(0, 0, w, h, width=0, fill="#14110d", tags=("conn", "memory"))
+        for y, size, colour, text in ((0.34, 0.045, "#f1e6d0", "In loving memory"), (0.46, 0.075, "#ffd9a0", "Lee and June Winterringer"),
+                                      (0.58, 0.045, "#f1e6d0", "From your grandson")):
+            c.create_text(w / 2, h * y, text=text, fill=colour, font=("DejaVu Serif", -int(h * size)), tags=("conn", "memory"))
 
     def knobs_hidden(self):
         return not getattr(self.zyngui_control, "sidebar_shown", True)
@@ -177,6 +293,16 @@ class zynthian_widget_open_grand(zynthian_widget_base.zynthian_widget_base):
     def get_pages(self):
         pages = self.processor.get_ctrl_screens()
         return pages if isinstance(pages, dict) else {}
+
+    def current_page(self):
+        """Name of the page that the knobs drive, or None"""
+        names = list(self.get_pages())
+        # Older versions count headings and other processors in current_screen_index, so prefer the title
+        ctrl = self.zyngui_control
+        if getattr(ctrl, "screen_processor", None) is self.processor and getattr(ctrl, "screen_title", None) in names:
+            return ctrl.screen_title
+        index = getattr(self.processor, "current_screen_index", 0)
+        return names[index] if isinstance(index, int) and 0 <= index < len(names) else None
 
     def port(self, symbol):
         """New value of an output port, or None if it is what is already drawn"""
@@ -192,6 +318,15 @@ class zynthian_widget_open_grand(zynthian_widget_base.zynthian_widget_base):
     def refresh_gui(self):
         if not self.ready or self.processor is None:
             return
+        instrument = self.processor.controllers_dict.get("instrument")
+        conn = instrument is not None and int(instrument.value) == CONN
+        if conn != self.conn:
+            self.conn = conn
+            self.layout()
+        if conn and not self.stops_sent:  # so the organ sounds as the tabs show
+            self.stops_sent = True
+            for cc in self.stops:
+                self.send(cc)
         c = self.widget_canvas
         for port, symbol in enumerate(STRINGS):
             bits = self.port(symbol)
@@ -232,21 +367,18 @@ class zynthian_widget_open_grand(zynthian_widget_base.zynthian_widget_base):
 
     def refresh_page(self):
         c = self.widget_canvas
-        page = getattr(self.processor, "current_screen_index", 0)
+        page = self.current_page()
         if page != self.drawn_page:
             self.drawn_page = page
             self.drawn_values = [None] * 4
-            names = list(self.get_pages())
-            current = names[page] if isinstance(page, int) and 0 <= page < len(names) else None
             for name, (box, line, text) in zip(PAGES, self.tabs):
-                on = name == current
+                on = name == page
                 c.itemconfigure(box, fill=zynthian_gui_config.color_panel_bg if on else TAB)
                 c.itemconfigure(line, fill=ACCENT if on else TAB)
                 c.itemconfigure(text, fill=zynthian_gui_config.color_panel_tx if on else DIM_TEXT)
-        if not self.knobs_hidden():
+        if self.conn or not self.knobs_hidden():
             return
-        screens = list(self.get_pages().values())
-        controls = screens[page] if isinstance(page, int) and 0 <= page < len(screens) else []
+        controls = self.get_pages().get(page, [])
         for i in range(4):
             text = ""
             if i < len(controls):
@@ -258,6 +390,40 @@ class zynthian_widget_open_grand(zynthian_widget_base.zynthian_widget_base):
                 c.itemconfigure(self.values[i], text=text)
 
     # --- Touch ----------------------------------------------------------------------
+
+    def on_press(self, event):
+        if self.widget_canvas.find_withtag("memory"):
+            self.widget_canvas.delete("memory")
+            return
+        for x0, y0, x1, y1, action in self.spots:
+            if x0 <= event.x < x1 and y0 <= event.y < y1:
+                action()
+                return
+
+    def send(self, cc):
+        lib_zyncore.ui_send_ccontrol_change(self.processor.midi_chan or 0, cc, self.stops[cc])
+
+    def light(self, cc):
+        for item, value, off, on in self.lamps.get(cc, ()):
+            lit = cc != TEMPO and (self.stops[cc] > 63 if value is None else self.stops[cc] == value)
+            self.widget_canvas.itemconfigure(item, fill=on if lit else off)
+
+    def press(self, cc, value):
+        if cc == "registration":
+            changed = REGISTERED
+            self.stops.update({stop: 127 if stop in REGISTRATIONS[value] else 0 for stop in REGISTERED})
+        else:
+            changed = [cc]
+            now = self.stops[cc]
+            if cc == TEMPO:
+                self.stops[cc] = max(0, min(127, now + value))
+            elif value is None:
+                self.stops[cc] = 0 if now else 127
+            else:  # pressing the chosen one again goes back to the first
+                self.stops[cc] = 0 if now == value else value
+        for stop in changed:
+            self.send(stop)
+            self.light(stop)
 
     def show_page(self, name):
         """Select a control page of this processor, so the knobs drive it"""

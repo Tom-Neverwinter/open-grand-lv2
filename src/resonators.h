@@ -1,15 +1,20 @@
 #pragma once
 // Plucked and struck instruments as sets of damped vibration modes, like the piano's own
 // engine but computed from a few physical properties instead of fitted to recordings.
-// The properties are estimates, not measured from real instruments.
+// The properties are estimates, not measured from real instruments. The Clavinet and the electric
+// grand are the exception: see stretch and clavinet() for what comes from measurements and manuals.
 #include "simd.h"
 #include <algorithm>
 #include <cmath>
+#include <complex>
+#include <iterator>
 
 class Resonators {
 public:
     float tuning = 1, tone = 0;  // for new notes: frequency ratio, and -1 mellow to 1 bright
     bool pedal = false;
+    int pickups = 0;             // Clavinet: 0 both, 1 centre, 2 bridge, 3 both out of phase
+    int switches = 15;           // Clavinet: 1 Soft, 2 Medium, 4 Treble, 8 Brilliant. Silent with none, like the real one
     float swing[88] = {};        // loudness of each key, for the display
 
     void init(int sampleRate) { rate = float(sampleRate); reset(); }
@@ -31,28 +36,32 @@ public:
         note.rings = b.rings;
 
         const float v = b.steady ? .7f : velocity / 127.f, octave = (m - 60) / 12.f;
-        const float f0 = 440 * tuning * std::exp2((m - 69) / 12.f);
+        const bool clavi = body == CLAVINET, grand = body == ELECTRIC_GRAND;
+        const float f0 = 440 * tuning * std::exp2((m - 69 + (grand ? .01f * between(stretch, m) : 0)) / 12.f);
+        const float stiff = grand ? std::exp2(between(stiffness, m)) : b.stiff;
         const float hard = b.hard * std::exp2(1.5f * tone + .3f * octave) * (.3f + .7f * v);
         const float sigma = b.loss * std::exp2(b.lossPerOctave * octave);
-        const int wires = b.cents > 0 ? 2 : 1, partials = b.bar ? 7 : MODES / wires;
+        // The parts list of the CP-70B gives single strings below G2 and pairs from there up.
+        const int wires = b.cents > 0 && !(grand && m < 43) ? 2 : 1;
+        const int partials = b.bar ? 7 : (clavi || grand ? MODES : 40) / wires;
         alignas(16) float a[MODES] = {}, c[MODES] = {}, s[MODES] = {};
         float power = 0;
         int count = 0;
         for (int n = 1; n <= partials; n++) for (int w = 0; w < wires; w++) {
-            const float ratio = b.bar ? b.bar[n - 1] : n * std::sqrt((1 + b.stiff * n * n) / (1 + b.stiff));
+            const float ratio = b.bar ? b.bar[n - 1] : n * std::sqrt((1 + stiff * n * n) / (1 + stiff));
             if (ratio == 0) break;
             const float f = f0 * ratio * (1 + (w - .5f * (wires - 1)) * b.cents * .00057779f);
-            if (f > .45f * rate) break;
-            float x = b.bar ? 1.f / n : std::sin(3.14159265f * n * b.position) / (b.plucked ? n : 1);
+            if (f > .45f * rate || ((clavi || grand) && f > 12000)) break;
+            float x = clavi ? clavinet(m, n, f) : b.bar ? 1.f / n : std::sin(3.14159265f * n * b.position) / (b.plucked ? n : 1);
             x /= 1 + f * f / (hard * hard);                             // a soft finger or mallet
             x *= f * f / (f * f + b.low * b.low);                       // a small body has no deep bass
-            x *= 1 + 1.5f / (1 + std::pow((f - b.hum) / (.25f * b.hum), 2.f));  // its main resonance
+            if (b.hum > 0) x *= 1 + 1.5f / (1 + std::pow((f - b.hum) / (.25f * b.hum), 2.f));  // its main resonance
             const float keep = std::exp(-(sigma + b.lossPerKHz * f * .001f) / rate), turn = 6.283185307f * f / rate;
             a[count] = x; c[count] = keep * std::cos(turn); s[count] = keep * std::sin(turn);
             power += x * x;
             count++;
         }
-        if (!count) return;
+        if (power == 0) return;
         const float level = b.gain * std::pow(v, 1.4f) / std::sqrt(power);
         note.groups = (count + 3) / 4;
         for (int g = 0; g < note.groups; g++) {
@@ -99,7 +108,43 @@ public:
 
 private:
     using Vec = lune_simd::Vec4;
-    static constexpr int MODES = 40;
+    static constexpr int MODES = 160;
+    static constexpr int CLAVINET = 19, ELECTRIC_GRAND = 20;  // rows of the table below
+    // Tuning of the Yamaha CP-80 in cents, at each A and at C8, from page 14 of its service manual.
+    static constexpr float stretch[9] = {-23, -8, -4, -1, 0, 4, 9, 29, 49};  // the last makes C8 +34
+    // Inharmonicity as a power of two, from that stretch: octaves are taken to be tuned until the 2nd
+    // partial of the lower note meets the upper one, or below A3 the 4th partial and the 2nd.
+    static constexpr float stiffness[9] = {-9.5f, -11.3f, -11.7f, -11.3f, -9.3f, -9.f, -7.f, -5.6f, -4.2f};
+    static float between(const float (&atA)[9], int m) {
+        const int i = (m - 21) / 12;
+        return atA[i] + (atA[i + 1] - atA[i]) * float((m - 21) % 12) / 12;
+    }
+    // How strongly partial n of a Hohner Clavinet D6 comes out. The tangent strikes the very end of the
+    // string, so every partial moves equally fast, and a magnetic pickup hears speed. Pickup positions
+    // are from Remaggi et al, "A pickup model for the Clavinet", DAFx 2012. The strings run along the
+    // keyboard, so their length is that paper's 67.8 cm near E3 plus the width of the keys between.
+    // The circuit is from Hohner's schematic. The resistances into the two transistors are estimates.
+    // shortcut: the slight distortion of the pickup and the phase of the circuit are left out, add them
+    // if recordings of single notes turn up to compare with.
+    float clavinet(int m, int n, float f) const {
+        const float key = std::clamp(m, 29, 88);
+        const float length = 67.8f + 1.37f * (52 - key), centre = 18.5f - 12 * (key - 29) / 59, bridge = 4;  // cm
+        const float a = std::sin(3.14159265f * n * centre / length), c = std::sin(3.14159265f * n * bridge / length);
+        const float heard = pickups == 1 ? a : pickups == 2 ? c : pickups == 3 ? a - c : a + c;
+        using Z = std::complex<float>;
+        const Z s(0, 6.283185307f * f);
+        auto beside = [](Z x, Z y) { return x * y / (x + y); };
+        auto capacitor = [&](float farad) { return 1.f / (s * farad); };
+        Z shunt = 0;  // each switch that is off shorts its part
+        if (switches & 1) shunt += beside(30e3f, capacitor(100e-9f));
+        if (switches & 2) shunt += beside(10e3f, capacitor(15e-9f));
+        if (switches & 4) shunt += beside(2.f * s, capacitor(4.7e-9f));
+        if (switches & 8) shunt += .6f * s;
+        if (switches % 16 == 0) return 0;
+        const float in = 17e3f, next = 16e3f;
+        const Z rest = 30e3f + capacitor(10e-9f) + next, load = beside(shunt, rest);
+        return heard * std::abs(in / (in + capacitor(10e-9f)) * load / (load + 51e3f + capacitor(220e-9f)) * next / rest);
+    }
     struct Body {
         const float* bar;        // seven mode ratios of a bar, or null for a string
         bool plucked, rings;     // rings: nothing damps the note when the key is released
@@ -139,6 +184,9 @@ private:
         {plate, false, true, 0, 0, .9f, .4f, .2f, 9000, 200, 2000, 0, .07f},
         {rod, true, true, 0, 0, 3.5f, .4f, 4, 3000, 100, 350, 0, .08f},
         {tube, false, false, 0, 0, .5f, .3f, .4f, 3500, 60, 500, 0, .06f},
+        // 40 and 41: Clavinet, electric grand. No body, so no resonance. Decay and hammers are estimates.
+        {nullptr, false, false, 0, 1.5e-4f, 1, .5f, .35f, 7000, 0, 0, 0, .06f},
+        {nullptr, false, false, .125f, 0, .5f, .5f, .5f, 3200, 30, 0, .8f, .07f},
     };
     struct Note {
         int groups = 0;
