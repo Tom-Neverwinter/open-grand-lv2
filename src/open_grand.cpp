@@ -1,6 +1,8 @@
 // LV2 wrapper for Open Grand's Lune Physical piano. MIDI, touch, pedal, width and
 // limiter behaviour follow upstream's plugin/Processor.cpp, without JUCE.
 #include "Lune.inc"
+#include "keyboards.h"
+#include "resonators.h"
 #include <lv2/atom/atom.h>
 #include <lv2/atom/util.h>
 #include <lv2/core/lv2.h>
@@ -32,13 +34,13 @@ struct FlushDenormals {
 #endif
 };
 
-enum Port { MIDI, LEFT, RIGHT, GAIN, TONE, ROOM, WIDTH, PEDAL, TOUCH, QUALITY, TUNING, RESONANCE, EVENNESS, PORTS };
-// Output ports for the display, after the controls. Whole numbers below 2^24, which a float
+enum Port { MIDI, LEFT, RIGHT, GAIN, TONE, ROOM, WIDTH, PEDAL, TOUCH, QUALITY, TUNING, RESONANCE, EVENNESS, INSTRUMENT, PORTS };
+// Output ports for the display, between EVENNESS and INSTRUMENT, which was added later. Whole numbers below 2^24, which a float
 // holds exactly: 22 with four strings of 6 bits, 4 with the held keys, 1 with the pedals.
 constexpr int STRINGS = 22, KEYS = 4, DISPLAY = STRINGS + KEYS + 1;
-constexpr float lowest[PORTS] = {0, 0, 0, -36, -1, 0, 0, 0, 0, 0, 415, 0, 0};
-constexpr float highest[PORTS] = {0, 0, 0, 12, 1, 100, 150, 100, 3, 2, 466, 200, 100};
-constexpr float initial[PORTS] = {0, 0, 0, 0, 0, 100, 100, 10, 0, 2, 440, 100, 80};
+constexpr float lowest[PORTS] = {0, 0, 0, -36, -1, 0, 0, 0, 0, 0, 415, 0, 0, 0};
+constexpr float highest[PORTS] = {0, 0, 0, 12, 1, 100, 150, 100, 3, 2, 466, 200, 100, Keyboards::LAST};
+constexpr float initial[PORTS] = {0, 0, 0, 0, 0, 100, 100, 10, 0, 2, 440, 100, 80, 0};
 
 class Piano {
 public:
@@ -54,7 +56,12 @@ public:
         if (!f) return false;
         bool ok = std::fread(p->params(), sizeof(Lune::Model), 1, f) == 1 && std::fgetc(f) == EOF;
         std::fclose(f);
-        if (!ok) return false;
+        if (ok) start(sampleRate);
+        return ok;
+    }
+    void* params() { return p->params(); }
+    // Call once, when the parameters are in place.
+    void start(double sampleRate) {
         // The fitted piano sits near A4 = 442.4 Hz. Bring it to 440 so it plays in
         // tune with other instruments. The stretch between keys is kept.
         const float retune = std::pow(2.f, -9.5f / 1200);
@@ -64,13 +71,16 @@ public:
         rate = std::clamp(int(sampleRate + .5), 8000, 192000);
         p->live = true;  // the extensions in tools/gen.py
         p->init(rate);
+        keyboards.init(rate);
+        resonators.init(rate);
         slew = 1 - std::exp(-1.f / (.008f * rate));
         reset();
-        return true;
     }
 
     void reset() {
         p->reset();
+        keyboards.reset();
+        resonators.reset();
         std::fill(std::begin(owners), std::end(owners), 0u);
         sustain = 0;
         lastPedal = -1;
@@ -82,10 +92,21 @@ public:
 
     void run(uint32_t frames) {
         FlushDenormals guard;
+        if (int wanted = int(value(INSTRUMENT) + .5f); wanted != instrument) {
+            const float held = sustain;
+            reset();
+            sustain = held;
+            instrument = wanted;
+            p->build = instrument == Keyboards::UPRIGHT ? 1 : instrument == Keyboards::HONKY_TONK ? 2 : instrument == Keyboards::FORTEPIANO ? 3 : 0;
+        }
         targetGain = std::pow(10.f, value(GAIN) / 20.f);
         targetWidth = value(WIDTH) * .01f;
         targetMix = value(ROOM) * .01f;
-        p->colour = 22 * value(TONE);
+        p->colour = 22 * value(TONE) + (p->build == 2 ? 12 : 0);  // worn, hard hammers
+        resonators.tone = value(TONE);
+        resonators.tuning = value(TUNING) / 440.f;
+        keyboards.tone = value(TONE);
+        keyboards.tuning = value(TUNING) / 440.f;
         p->setCpuMode(int(value(QUALITY) + .5f));
         p->setTuning(value(TUNING) / 440.f);
         p->evenness = value(EVENNESS) * .01f;
@@ -116,6 +137,20 @@ public:
 
 private:
     std::unique_ptr<Lune> p = std::make_unique<Lune>();
+    Keyboards keyboards;
+    Resonators resonators;
+    int instrument = Keyboards::GRAND;
+    bool strings() const {
+        return instrument == Keyboards::GRAND || instrument == Keyboards::UPRIGHT || instrument == Keyboards::HONKY_TONK
+            || instrument == Keyboards::FORTEPIANO;
+    }
+    bool modal() const {
+        return (instrument >= Keyboards::HARP && instrument <= Keyboards::TOY_PIANO) || instrument >= Keyboards::STEEL_GUITAR;
+    }
+    // Row of the instrument in the resonators' table, which has no gap where the FM voices are.
+    int body() const {
+        return instrument - Keyboards::HARP - (instrument >= Keyboards::STEEL_GUITAR ? Keyboards::STEEL_GUITAR - Keyboards::BRASS : 0);
+    }
     // Exchange with the undamped strings at 100 %, relative to upstream.
     static constexpr float fullResonance = 18;
     static constexpr float sympathyTop = .5f;  // brightest sympathetic string on the display
@@ -133,11 +168,17 @@ private:
         return std::isfinite(x) ? std::clamp(x, lowest[i], highest[i]) : initial[i];
     }
     void updatePedal() {
+        keyboards.pedal = resonators.pedal = sustain >= .5f;
         float x = std::max(sustain, value(PEDAL) * .01f);
         if (x != lastPedal) p->event(3, 64, lastPedal = x);
     }
     // Follow the loudness of the struck strings. Only reads the engine.
     void follow(int n) {
+        if (!strings()) {
+            const auto& from = modal() ? resonators.swing : keyboards.swing;
+            std::copy(std::begin(from), std::end(from), swing);
+            return;
+        }
         const float fall = std::exp(-float(n) / (.06f * rate));
         for (int k = 0; k < 88; k++) {
             float peak = 0;
@@ -166,7 +207,7 @@ private:
         }
         for (int port = 0; port < KEYS; port++) {
             int bits = 0;
-            for (int i = 0; i < 22; i++) bits |= (p->down[port * 22 + i] != 0) << i;
+            for (int i = 0; i < 22; i++) bits |= (owners[21 + port * 22 + i] != 0) << i;
             shown[STRINGS + port] = float(bits);
         }
         auto seven = [](float x) { return int(std::lround(127 * std::clamp(x, 0.f, 1.f))); };
@@ -180,10 +221,16 @@ private:
             int mode = int(value(TOUCH) + .5f);
             float x = (v - 1) / 126.f;
             v = int(std::lround(v - 4 * (mode == 0 ? 9 : mode == 1 ? 18 : 0) * x * (1 - x)));
-            p->event(mode == 3 ? 1 : 4, k, v);
+            if (modal()) resonators.press(body(), k, v);
+            else if (!strings()) keyboards.press(k, v);
+            else p->event(mode == 3 ? 1 : 4, k, v);
             sleeping = false;
             silent = 0;
-        } else if ((mask & source) && !(mask &= ~source)) p->event(2, k, 0);
+        } else if ((mask & source) && !(mask &= ~source)) {
+            if (modal()) resonators.release(k);
+            else if (!strings()) keyboards.release(k);
+            else p->event(2, k, 0);
+        }
     }
     void controller(int k, int v, unsigned source) {
         switch (k) {
@@ -214,7 +261,12 @@ private:
             else if (mix > 0) p->concert = 1;
             p->wet = std::min(1.f, mix / .38f);
             p->echo = std::max(0.f, mix - .38f) * .45f;
-            const float* audio = p->render(n);
+            const float* audio = p->output;
+            if (strings()) p->render(n);
+            else if (modal()) {
+                resonators.render(p->output, n);
+                if (p->concert) p->room_process(p->output, n);
+            } else audio = keyboards.render(instrument, n);
             follow(n);
             float magnitude = 0;
             for (int i = 0; i < n; i++) {
@@ -258,8 +310,9 @@ void connect(LV2_Handle h, uint32_t port, void* data) {
     if (port == MIDI) p.midi = static_cast<const LV2_Atom_Sequence*>(data);
     else if (port == LEFT) p.left = static_cast<float*>(data);
     else if (port == RIGHT) p.right = static_cast<float*>(data);
-    else if (port < PORTS) p.control[port] = static_cast<const float*>(data);
-    else if (port < PORTS + DISPLAY) p.display[port - PORTS] = static_cast<float*>(data);
+    else if (port < INSTRUMENT) p.control[port] = static_cast<const float*>(data);
+    else if (port < INSTRUMENT + DISPLAY) p.display[port - INSTRUMENT] = static_cast<float*>(data);
+    else if (port == INSTRUMENT + DISPLAY) p.control[INSTRUMENT] = static_cast<const float*>(data);
 }
 void activate(LV2_Handle h) { static_cast<Piano*>(h)->reset(); }
 void run(LV2_Handle h, uint32_t n) { static_cast<Piano*>(h)->run(n); }

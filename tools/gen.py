@@ -57,6 +57,8 @@ if count != 2:
 replace(" int expiry[TOTAL4_GROUPS];\n", """ int expiry[TOTAL4_GROUPS];
  Vec omega[TOTAL4_GROUPS];  // radians per sample, for tuning a strike
  Vec band[TOTAL4_GROUPS];   // position in the envelope table
+ Vec partial[TOTAL4_GROUPS];// frequency relative to the fundamental
+ Vec wire[TOTAL4_GROUPS];   // which way another build of piano pulls it out of tune
 """)
 replace(" unsigned char alive[MAXMODES/4];\n Group g[MAXMODES/4];\n};", """ unsigned char alive[VOICE_GROUPS];
  int fadeLeft;float fade;   // brief loss while a new hammer touches a ringing string
@@ -71,16 +73,31 @@ replace("int cpuMode=2;\n", """int cpuMode=2;
 bool live=false;            // this port's extensions. Set before init()
 float tuning=1;             // frequency ratio for new strikes
 float evenness=0;           // 0 as fitted, 1 every key on a smooth loudness curve
+int build=0;                // 0 the fitted grand, 1 an old upright, 2 a honky-tonk, 3 a fortepiano
+// How the other pianos depart from the grand. Estimates, not fitted to real ones.
+struct Build {
+ float wires,stray;         // cents between the wires of a note, and between notes
+ float loss,lossPerHz;      // extra decay, 1/s
+ float stretch;             // extra inharmonicity, relative to the grand. Thin strings have less
+ float bottom;              // Hz below which the smaller soundboard gives out
+};
+inline static const Build builds[4]={{0,0,0,0,0,0},{1.5f,3,.7f,.0008f,.6f,90},{9,5,.7f,.0004f,.6f,80},{.8f,1.5f,1.8f,.0012f,-.4f,110}};
 """)
 replace("    float q0=0.f;\n    for(int b=0;b<4;b++){", """    float q0=0.f;
-    LUNE_ALIGN16 float om[4]={0},bp[4]={0};
+    LUNE_ALIGN16 float om[4]={0},bp[4]={0},pt[4]={0},wr[4]={0};
     for(int b=0;b<4;b++){""")
 replace("      pd[b]=(float)(sin(omega)*d);\n", """      pd[b]=(float)(sin(omega)*d);
       om[b]=(float)omega;
       bp[b]=std::fmin(std::fmax(2*std::log2(a.f/bank.model.curve[k].freq)+4,0.f),ENVELOPE_BANDS-1.001f);
+      // The modes of one partial, slowest decay first, take turns being flat and sharp.
+      pt[b]=a.f/bank.model.curve[k].freq;
+      int h=(int)(pt[b]+.5f);h=h>255?255:h;
+      wr[b]=turn[h]?1.f:-1.f;turn[h]=!turn[h];
 """)
+replace("   float maxAmp=0.f;\n   for(int g=0;g<groups;g++){\n", "   float maxAmp=0.f;\n   bool turn[256]={};\n   for(int g=0;g<groups;g++){\n")
 replace("    bank.poles[slot]={Vec4::load(pc),Vec4::load(pd)};\n", """    bank.poles[slot]={Vec4::load(pc),Vec4::load(pd)};
     bank.omega[slot]=Vec4::load(om);bank.band[slot]=Vec4::load(bp);
+    bank.partial[slot]=Vec4::load(pt);bank.wire[slot]=Vec4::load(wr);
 """)
 
 # --- Pedal: continuous half pedalling, and dampers that let go again -------------
@@ -186,8 +203,11 @@ void live_strike(Voice* v,int k,int j,int velocity,int controller){
  const StrikeMeta part[2]={s[88*pair],s[88*(pair+1)]};
  int at[2]={0,0};
  const int count[2]={share[0]>0?part[0].groups:0,share[1]>0?part[1].groups:0};
- const bool shared=tuning==1&&(!count[0]||!count[1]);
+ const bool shared=tuning==1&&!build&&(!count[0]||!count[1]);
  const float bend=tuning-1;
+ const Build& other=builds[build];
+ const float cent=.00057779f,stray=other.stray*cent*(float)sin(k*12.9898+build);
+ const float stiff=.5f*other.stretch*(std::exp(.0926f*(k+1)-13.64f)+std::exp(-.0847f*(k+1)-5.82f));
  float most=0;
  v->groups=count[0]+count[1];
  for(int g=0;g<v->groups;g++){
@@ -200,6 +220,13 @@ void live_strike(Voice* v,int k,int j,int velocity,int controller){
    a[b]=gain[n][q]+(p[b]-q)*(gain[n][q+1]-gain[n][q]);
    if(n&&share[0]>0&&agreement[k][pair][(int)(p[b]+.5f)]<0)a[b]=-a[b];
   }
+  LUNE_ALIGN16 float own_bend[4],keep[4];
+  if(build)for(int b=0;b<4;b++){
+   const float f=bank.omega[slot][b]*rate/(2*(float)PI),h=bank.partial[slot][b];
+   a[b]*=f*f/(f*f+other.bottom*other.bottom);
+   own_bend[b]=bend+stray+other.wires*cent*bank.wire[slot][b]+std::fmax(-.03f,std::fmin(.03f,stiff*std::fmax(0.f,h*h-1)));
+   keep[b]=1-(other.loss+other.lossPerHz*f)/rate;
+  }
   const Vec w=Vec::load(a);
   Group& to=v->g[g];
   to=bank.initG[slot];
@@ -211,10 +238,11 @@ void live_strike(Voice* v,int k,int j,int velocity,int controller){
   v->ownExpiry[g]=bank.expiry[slot];
   // Turn each pole by the small angle between the fitted and the wanted pitch.
   const Pole& o=bank.poles[slot];
-  const Vec t=bank.omega[slot]*bend,q=t*t;
+  const Vec t=build?bank.omega[slot]*Vec::load(own_bend):bank.omega[slot]*bend,q=t*t;
   const Vec sn=t*(Vec(1.f)-q*(1/6.f)*(Vec(1.f)-q*(1/20.f)));
   const Vec cs=Vec(1.f)-q*.5f*(Vec(1.f)-q*(1/12.f)*(Vec(1.f)-q*(1/30.f)));
   v->ownPole[g].c=o.c*cs-o.d*sn;v->ownPole[g].d=o.d*cs+o.c*sn;
+  if(build){v->ownPole[g].c*=Vec::load(keep);v->ownPole[g].d*=Vec::load(keep);}
  }
  if(!shared){v->pole=v->ownPole;v->expiry=v->ownExpiry;}
  v->maxAmp=std::fmin(v->maxAmp,most);

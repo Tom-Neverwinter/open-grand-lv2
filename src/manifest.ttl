@@ -17,6 +17,53 @@
 <urn:open-grand-lv2:preset:recital-hall> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Recital Hall" ; rdfs:seeAlso <presets.ttl> .
 <urn:open-grand-lv2:preset:bright-pop> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Bright Pop" ; rdfs:seeAlso <presets.ttl> .
 <urn:open-grand-lv2:preset:wide-nocturne> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Wide Nocturne" ; rdfs:seeAlso <presets.ttl> .
+<urn:open-grand-lv2:preset:psr-36-piano> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "PSR-36 Piano" ; rdfs:seeAlso <presets.ttl> .
+<urn:open-grand-lv2:preset:psr-16-piano> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "PSR-16 Piano" ; rdfs:seeAlso <presets.ttl> .
+<urn:open-grand-lv2:preset:conn-552-organ> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Conn 552 Organ" ; rdfs:seeAlso <presets.ttl> .
+<urn:open-grand-lv2:preset:psr-36-elec-piano> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "PSR-36 Elec. Piano" ; rdfs:seeAlso <presets.ttl> .
+<urn:open-grand-lv2:preset:psr-36-harpsichord> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "PSR-36 Harpsichord" ; rdfs:seeAlso <presets.ttl> .
+<urn:open-grand-lv2:preset:psr-36-music-box> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "PSR-36 Music Box" ; rdfs:seeAlso <presets.ttl> .
+<urn:open-grand-lv2:preset:psr-36-vibes> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "PSR-36 Vibes" ; rdfs:seeAlso <presets.ttl> .
+<urn:open-grand-lv2:preset:old-upright> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Old Upright" ; rdfs:seeAlso <presets.ttl> .
+<urn:open-grand-lv2:preset:honky-tonk> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Honky-Tonk" ; rdfs:seeAlso <presets.ttl> .
+<urn:open-grand-lv2:preset:rhodes-style> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Rhodes-Style" ; rdfs:seeAlso <presets.ttl> .
+<urn:open-grand-lv2:preset:wurlitzer-style> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Wurlitzer-Style" ; rdfs:seeAlso <presets.ttl> .
+<urn:open-grand-lv2:preset:fortepiano> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Fortepiano" ; rdfs:seeAlso <presets.ttl> .
+<urn:open-grand-lv2:preset:concert-harp> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Concert Harp" ; rdfs:seeAlso <presets.ttl> .
+<urn:open-grand-lv2:preset:nylon-guitar> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Nylon Guitar" ; rdfs:seeAlso <presets.ttl> .
+<urn:open-grand-lv2:preset:hammered-dulcimer> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Hammered Dulcimer" ; rdfs:seeAlso <presets.ttl> .
+<urn:open-grand-lv2:preset:marimba> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Marimba" ; rdfs:seeAlso <presets.ttl> .
+<urn:open-grand-lv2:preset:toy-piano> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Toy Piano" ; rdfs:seeAlso <presets.ttl> .
+<urn:open-grand-lv2:preset:psr-36-brass> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "PSR-36 Brass" ; rdfs:seeAlso <presets.ttl> .
+<urn:open-grand-lv2:preset:psr-36-horn> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "PSR-36 Horn" ; rdfs:seeAlso <presets.ttl> .
+<urn:open-grand-lv2:preset:psr-36-flute> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "PSR-36 Flute" ; rdfs:seeAlso <presets.ttl> .
+<urn:open-grand-lv2:preset:psr-36-oboe> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "PSR-36 Oboe" ; rdfs:seeAlso <presets.ttl> .
+<urn:open-grand-lv2:preset:psr-36-clarinet> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "PSR-36 Clarinet" ; rdfs:seeAlso <presets.ttl> .
+<urn:open-grand-lv2:preset:psr-36-strings> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "PSR-36 Strings" ; rdfs:seeAlso <presets.ttl> .
+<urn:open-grand-lv2:preset:psr-36-jazz-organ> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "PSR-36 Jazz Organ" ; rdfs:seeAlso <presets.ttl> .
+<urn:open-grand-lv2:preset:psr-36-elec-guitar> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "PSR-36 Elec. Guitar" ; rdfs:seeAlso <presets.ttl> .
+<urn:open-grand-lv2:preset:steel-string-guitar> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Steel-String Guitar" ; rdfs:seeAlso <presets.ttl> .
+<urn:open-grand-lv2:preset:banjo> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Banjo" ; rdfs:seeAlso <presets.ttl> .
+<urn:open-grand-lv2:preset:koto> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Koto" ; rdfs:seeAlso <presets.ttl> .
+<urn:open-grand-lv2:preset:ukulele> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Ukulele" ; rdfs:seeAlso <presets.ttl> .
+<urn:open-grand-lv2:preset:harpsichord> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Harpsichord" ; rdfs:seeAlso <presets.ttl> .
+<urn:open-grand-lv2:preset:clavichord> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Clavichord" ; rdfs:seeAlso <presets.ttl> .
+<urn:open-grand-lv2:preset:upright-bass> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Upright Bass" ; rdfs:seeAlso <presets.ttl> .
+<urn:open-grand-lv2:preset:pizzicato-strings> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Pizzicato Strings" ; rdfs:seeAlso <presets.ttl> .
+<urn:open-grand-lv2:preset:celesta> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Celesta" ; rdfs:seeAlso <presets.ttl> .
+<urn:open-grand-lv2:preset:vibraphone> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Vibraphone" ; rdfs:seeAlso <presets.ttl> .
+<urn:open-grand-lv2:preset:xylophone> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Xylophone" ; rdfs:seeAlso <presets.ttl> .
+<urn:open-grand-lv2:preset:glockenspiel> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Glockenspiel" ; rdfs:seeAlso <presets.ttl> .
+<urn:open-grand-lv2:preset:kalimba> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Kalimba" ; rdfs:seeAlso <presets.ttl> .
+<urn:open-grand-lv2:preset:tubular-bells> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Tubular Bells" ; rdfs:seeAlso <presets.ttl> .
+
+# Folders of presets, which keep the lists short on small screens.
+<urn:open-grand-lv2:bank:grand> a pset:Bank ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Concert Grand" .
+<urn:open-grand-lv2:bank:pianos> a pset:Bank ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Other Pianos" .
+<urn:open-grand-lv2:bank:family> a pset:Bank ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "PSR and Conn" .
+<urn:open-grand-lv2:bank:electric> a pset:Bank ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Electric Pianos" .
+<urn:open-grand-lv2:bank:plucked> a pset:Bank ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Harp, Guitars, Plucked" .
+<urn:open-grand-lv2:bank:struck> a pset:Bank ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Bells, Bars, Struck" .
 
 # The piano's own screen on Zynthian.
 <urn:open-grand-lv2:piano> ui:ui <urn:open-grand-lv2:piano#zyngui> .

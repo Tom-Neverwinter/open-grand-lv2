@@ -10,6 +10,8 @@ It is an independent port, not an official Open Grand release.
 
 **[▶ Listen to a 20-second demo](https://raw.githubusercontent.com/thales77/open-grand-lv2/main/docs/open-grand-demo.mp3)** (MP3). The piece is *Afterlight*, the example clip from Open Grand, played at Full quality with the room at 60 %.
 
+**[▶ Play it in your browser](https://tom-neverwinter.github.io/open-grand-lv2/)**, on a computer or a phone. Nothing to install.
+
 ## Features
 
 - Runs in real time on a Raspberry Pi 5, with NEON code for the string and room models
@@ -20,10 +22,13 @@ It is an independent port, not an official Open Grand release.
 - Repeated notes that build on the string's earlier vibration
 - Sympathetic resonance with overtones, and an amount control
 - Six presets, from a dry close piano to a wide hall
+- 39 more instruments, from an old upright and a harp to 1980s home keyboards
 - A touchscreen view for Zynthian, with the strings, keys and pedals moving as you play
 - No desktop window and no JUCE, so it suits headless hosts. The controls appear as normal LV2 parameters
 
 ## Install on a Zynthian
+
+**The 39 extra instruments are new in 0.5.0, which has no ready-made download yet.** The two installs below give you the previous version, with the concert grand only. For the new one, [build it yourself](#build-it-yourself).
 
 ### From webconf
 
@@ -91,7 +96,7 @@ This needs Zynthian's development version, currently the `tomita` branch. The st
 
 ## Controls
 
-On Zynthian the controls are on three pages: **Sound** (Output, Voicing, Concert Room, Stereo Width), **Playing** (Sustain Depth, Touch, String Resonance, Key Evenness) and **Setup** (Quality, A4 Tuning).
+On Zynthian the controls are on three pages: **Sound** (Output, Voicing, Concert Room, Stereo Width), **Playing** (Sustain Depth, Touch, String Resonance, Key Evenness) and **Setup** (Quality, A4 Tuning, Instrument).
 
 | Control | Range | What it does |
 |---|---|---|
@@ -105,10 +110,36 @@ On Zynthian the controls are on three pages: **Sound** (Output, Voicing, Concert
 | A4 Tuning | 415 to 466 Hz | Concert pitch. Applies to notes played after the change |
 | String Resonance | 0 to 200 % | How strongly undamped strings answer other notes. Not available in Eco |
 | Key Evenness | 0 to 100 % | Evens out loudness between neighbouring keys. 0 is the piano as fitted |
+| Instrument | Concert Grand (default) and [39 others](#the-other-instruments) | Changing it stops the notes that are sounding |
 
-**Presets:** Concert Grand, Close Studio, Felt & Wood, Recital Hall, Bright Pop, Wide Nocturne. If you already use a reverb, start with Close Studio, which has no hall.
+**Presets:** Concert Grand, Close Studio, Felt & Wood, Recital Hall, Bright Pop, Wide Nocturne, and one for each of the other instruments, sorted into folders. If you already use a reverb, start with Close Studio, which has no hall.
 
 **MIDI:** notes 21–108 on any channel, CC64 sustain (continuous), CC66 sostenuto, CC67 una corda, CC120 all sound off, CC121 reset controllers, CC123 all notes off.
+
+## The other instruments
+
+These are approximations, tuned by calculation. None has been compared with a real instrument.
+
+**Pianos**
+
+- **Old Upright** and **Honky-Tonk:** the concert grand with less bass, faster decay, stiffer strings and wires that have drifted out of tune, far more so in the honky-tonk.
+- **Fortepiano:** the grand with thinner strings, a lighter body and a much shorter ring, after pianos of Mozart's time.
+- **Rhodes-Style** and **Wurlitzer-Style:** a tine or a reed swinging beside a pickup. Hard notes bark and mellow as they fade.
+
+**Plucked and struck instruments**
+
+- **Plucked:** Concert Harp, Nylon Guitar, Steel-String Guitar, Ukulele, Banjo, Koto, Upright Bass, Pizzicato Strings, Harpsichord, Kalimba
+- **Struck:** Hammered Dulcimer, Clavichord, Toy Piano, Marimba, Vibraphone, Xylophone, Glockenspiel, Celesta, Tubular Bells
+
+Each note is a set of vibration modes worked out from the pitch, stiffness and losses of the string or bar, where it is played, how soft the finger or mallet is, and the body. The values are estimates. Harp, dulcimer, koto, kalimba, marimba, xylophone, glockenspiel and toy piano ring on after you release the key. The harpsichord ignores velocity.
+
+**Home keyboards**
+
+- **PSR-36** Piano, Elec. Piano, Harpsichord, Music Box, Vibes, Brass, Horn, Flute, Oboe, Clarinet, Strings, Jazz Organ and Elec. Guitar: two-operator FM. The Yamaha PSR-36's own patches are not published. All but Elec. Piano and Music Box, which are guesses, follow the patches of the YM2413, another Yamaha FM chip of the 1980s. As in the [owner's guide](https://www.deepsonic.ch/deep/docs_manuals/yamaha_psr-36_anleitung_manual.pdf), velocity is ignored and CC64 sustains.
+- **PSR-16 Piano:** the PSR-36 piano through a smaller speaker. The speaker sound is a guess.
+- **Conn 552 Organ:** one oscillator per note with a slow attack, [as Conn built them](http://normsorgans.com/conn.htm), playing flutes at 16', 8' and 4' with some strings. The mix of stops is a guess. It has vibrato and ignores velocity and the sustain pedal.
+
+**Which controls work:** Output, Voicing (brightness) and A4 Tuning work on everything. Touch works on whatever follows velocity. Concert Room and Stereo Width work on all but the home keyboards and the two electric pianos, which are mono. The rest shape the grand, upright, honky-tonk and fortepiano only.
 
 ## CPU use
 
@@ -138,11 +169,25 @@ To measure your own machine: `./build/host build/open-grand.lv2 time 128`
 
 With these extensions switched off, the engine's output matches upstream's reference solver to within 0.00001 of full scale. The `parity` test checks this.
 
+## Play it in a browser
+
+[This page](https://tom-neverwinter.github.io/open-grand-lv2/) runs the plugin itself, compiled to WebAssembly. Play it with a mouse, touch, computer keys or a MIDI keyboard.
+
+`web/build.py` builds it as one file, `demo/open-grand.html`, which also opens straight from disk:
+
+```bash
+pip install ziglang
+python web/build.py /usr/include      # the folder that holds the lv2 headers
+```
+
 ## Development
 
 | Path | Contents |
 |---|---|
 | `src/` | LV2 wrapper, NEON vector type, plugin description, presets and the Zynthian screen |
+| `src/keyboards.h` | The PSR, Conn and electric pianos |
+| `src/resonators.h` | The plucked and struck instruments |
+| `web/` | The browser version |
 | `test/host.cpp` | Small LV2 host with tests, timing and a WAV demo |
 | `tools/gen.py` | Runs upstream's adapter, fixes its output for GCC and adds this port's extensions |
 | `tools/spectrum.py` | Measures the hammer layers into `src/envelope.h` (needs numpy, only if `lune.bin` changes) |

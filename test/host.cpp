@@ -23,12 +23,12 @@ static const LV2_Feature* features[] = {&feature, nullptr};
 static const LV2_Descriptor* d;
 static std::string bundle;
 struct Ev { long at; int a, b, c; };
-enum { GAIN, TONE, ROOM, WIDTH, PEDAL, TOUCH, QUALITY, TUNING, RESONANCE, EVENNESS, CONTROLS };
+enum { GAIN, TONE, ROOM, WIDTH, PEDAL, TOUCH, QUALITY, TUNING, RESONANCE, EVENNESS, INSTRUMENT, CONTROLS };
 
 struct Host {
     LV2_Handle h;
     double rate;
-    float c[CONTROLS] = {0, 0, 100, 100, 10, 0, 2, 440, 100, 80};
+    float c[CONTROLS] = {0, 0, 100, 100, 10, 0, 2, 440, 100, 80, 0};
     float display[27];
     std::vector<float> l, r;
     std::vector<double> us;
@@ -36,7 +36,7 @@ struct Host {
     explicit Host(double hz = 48000) : rate(hz) {
         h = d->instantiate(d, rate, bundle.c_str(), features);
         if (!h) { std::puts("instantiate failed"); std::exit(2); }
-        for (int i = 0; i < CONTROLS; i++) d->connect_port(h, 3 + i, &c[i]);
+        for (int i = 0; i < CONTROLS; i++) d->connect_port(h, i == INSTRUMENT ? 40 : 3 + i, &c[i]);
         for (int i = 0; i < 27; i++) display[i] = -1, d->connect_port(h, 13 + i, &display[i]);
         d->connect_port(h, 0, buf);
         d->activate(h);
@@ -264,6 +264,95 @@ static int tests() {
         bare.play({{0, 0x90, 60, 90}}, 1);
         check(quiet.l == bare.l && quiet.r == bare.r, "same sound without the display ports");
     }
+    Host grand; grand.play({}, .2); grand.play({{0, 0x90, 60, 100}}, 1);
+    for (int kind : {1, 2, 3, 4, 5, 6, 7, 10, 11, 18, 19, 20, 21, 22, 23, 24, 25}) {
+        for (double hz : {44100., 48000., 96000.}) for (int key : {45, 69, 93}) {
+            Host h(hz); h.c[INSTRUMENT] = kind; h.play({{0, 0x90, key, 90}}, 1.1);
+            double c = cents(h, 440 * std::pow(2, (key - 69) / 12.));
+            // With vibrato, the strongest component can be a sideband.
+            check(std::fabs(c) <= (kind == 3 || kind >= 18 ? 10 : 3), "keyboards: in tune (instrument, cents)", kind, c);
+        }
+        Host h, soft; h.c[INSTRUMENT] = soft.c[INSTRUMENT] = kind;
+        h.play({{0, 0x90, 60, 127}, {24000, 0x80, 60, 0}}, 2);
+        soft.play({{0, 0x90, 60, 1}, {24000, 0x80, 60, 0}}, 2);
+        check(kind != 10 && kind != 11 ? h.l == soft.l : h.rms(0, .4) > 10 * soft.rms(0, .4), "keyboards: only electric pianos follow velocity", kind);
+        check(std::fabs(db(h.rms(0, .4), grand.rms(0, .4))) < 6, "keyboards: about as loud as the grand (dB)", kind, db(h.rms(0, .4), grand.rms(0, .4)));
+        check(h.rms(1.8, 2) < 1e-6, "keyboards: silent after release", kind, h.rms(1.8, 2));
+        Host held; held.c[INSTRUMENT] = kind;
+        held.play({{0, 0xb0, 64, 127}, {0, 0x90, 60, 90}, {24000, 0x80, 60, 0}}, 2);
+        check((held.rms(1.8, 2) > 1e-4) == (kind != 3), "keyboards: pedal sustains all but the organ", kind, held.rms(1.8, 2));
+        std::vector<Ev> ev;
+        for (int i = 0; i < 40; i++) ev.push_back({i * 1777L, i % 3 == 2 ? 0x80 : 0x90, 30 + (i / 3 * 7) % 60, 90});
+        Host a, b; a.c[INSTRUMENT] = b.c[INSTRUMENT] = kind; a.play(ev, 2, 128); b.play(ev, 2, 1024);
+        double worst = 0;
+        for (size_t i = 0; i < a.l.size(); i++) worst = std::max<double>(worst, std::fabs(a.l[i] - b.l[i]));
+        check(worst < 1e-3, "keyboards: same sound at block 128 and 1024", kind, worst);
+        h.play({{0, 0x90, 48, 90}}, .2);
+        check(h.held(48) && h.struck(48) && !h.struck(60), "keyboards: display", kind);
+        h.c[INSTRUMENT] = 0;
+        h.play({}, .2);
+        check(h.rms(0, .2) == 0 && !h.held(48), "keyboards: changing instrument stops the notes", kind);
+        h.play({{0, 0x90, 60, 100}}, 1);
+        check(h.l == grand.l && h.r == grand.r, "keyboards: the grand is unchanged afterwards", kind);
+    }
+    for (int kind : {8, 9, 12}) {
+        // Beating between the wires makes the level of a held note swell and fade.
+        auto wobble = [](int kind) {
+            Host h; h.c[ROOM] = 0; h.c[INSTRUMENT] = kind; h.play({{0, 0x90, 60, 90}}, 3);
+            double rough = 0;
+            for (int i = 10; i < 58; i++) rough += std::fabs(db(h.rms(i * .05, i * .05 + .05), h.rms(i * .05 - .05, i * .05)));
+            return rough / 48;
+        };
+        for (int q = 0; q < 3; q++) for (double hz : {44100., 96000.}) {
+            Host h(hz); h.c[QUALITY] = q; h.c[ROOM] = 0; h.c[INSTRUMENT] = kind; h.play({{0, 0x90, 69, 90}}, 1.1);
+            check(std::fabs(cents(h, 440)) <= 16, "pianos: near pitch (instrument, cents)", kind, cents(h, 440));
+        }
+        Host h; h.c[INSTRUMENT] = kind; h.play({}, .2); h.play({{0, 0x90, 60, 100}}, 1);
+        check(std::fabs(db(h.rms(0, .4), grand.rms(0, .4))) < 6, "pianos: about as loud as the grand (dB)", kind, db(h.rms(0, .4), grand.rms(0, .4)));
+        check(kind != 9 || wobble(9) > 1.5 * wobble(0), "pianos: the honky-tonk beats (dB, grand)", wobble(kind), wobble(0));
+        h.play({{0, 0x80, 60, 0}}, 4);
+        check(h.rms(3.8, 4) < 1e-5, "pianos: damper stops the note", kind, h.rms(3.8, 4));
+        h.c[INSTRUMENT] = 0; h.play({}, .2); h.play({{0, 0x90, 60, 100}}, 1);
+        check(h.l == grand.l && h.r == grand.r, "pianos: the grand is unchanged afterwards", kind);
+    }
+    for (int kind = 13; kind <= 39; kind++) {
+        if (kind == 18) kind = 26;
+        // Which ones have no dampers, so that they ring on when the key is released.
+        const bool rings = kind == 13 || (kind >= 15 && kind <= 17) || kind == 28 || (kind >= 36 && kind <= 38);
+        for (double hz : {44100., 48000., 96000.}) for (int key : {45, 69, 93}) {
+            Host h(hz); h.c[ROOM] = 0; h.c[INSTRUMENT] = kind; h.play({{0, 0x90, key, 90}}, 1.1);
+            double c = cents(h, 440 * std::pow(2, (key - 69) / 12.));
+            // Tubular bells have no component at the pitch the ear hears. Look an octave above.
+            if (kind == 39) c = cents(h, 880 * std::pow(2, (key - 69) / 12.));
+            check(std::fabs(c) <= 4, "resonators: in tune (instrument, cents)", kind, c);
+        }
+        Host h; h.c[INSTRUMENT] = kind; h.play({}, .2); h.play({{0, 0x90, 60, 100}}, 1);
+        check(std::fabs(db(h.rms(0, .4), grand.rms(0, .4))) < 6, "resonators: about as loud as the grand (dB)", kind, db(h.rms(0, .4), grand.rms(0, .4)));
+        auto dry = [&](std::vector<Ev> ev, double from, double to) { Host h; h.c[ROOM] = 0; h.c[INSTRUMENT] = kind; h.play(ev, to); return h.rms(from, to); };
+        const Ev on{0, 0x90, 48, 100}, off{4800, 0x80, 48, 0};
+        check((dry({on}, 0, .4) > 5 * dry({{0, 0x90, 48, 20}}, 0, .4)) == (kind != 30), "resonators: louder with velocity, but for the harpsichord", kind);
+        const double left = db(dry({on, off}, .5, .7) + 1e-12, dry({on}, .5, .7));
+        check(rings ? std::fabs(left) < .01 : left < -40, "resonators: release (dB below held)", kind, left);
+        check(std::fabs(db(dry({{0, 0xb0, 64, 127}, on, off}, .5, .7), dry({on}, .5, .7))) < .01, "resonators: pedal sustains", kind);
+        Host again; again.c[ROOM] = 0; again.c[INSTRUMENT] = kind;
+        again.play({on, {24000, 0x90, 48, 100}}, .6);
+        double jump = 0, usual = 0;
+        for (int i = 1; i < 28000; i++) (std::abs(i - 24000) < 3 ? jump : usual) = std::max<double>(std::abs(i - 24000) < 3 ? jump : usual, std::fabs(again.l[i] - again.l[i - 1]));
+        // The old and new vibration overlap for a moment, so the slope may double. A click is steeper.
+        check(jump <= 2 * usual, "resonators: no click on a repeated note", jump, usual);
+        std::vector<Ev> ev;
+        for (int i = 0; i < 40; i++) ev.push_back({i * 1777L, i % 3 == 2 ? 0x80 : 0x90, 30 + (i / 3 * 7) % 60, 90});
+        Host a, b; a.c[INSTRUMENT] = b.c[INSTRUMENT] = kind; a.play(ev, 2, 128); b.play(ev, 2, 1024);
+        double worst = 0;
+        for (size_t i = 0; i < a.l.size(); i++) worst = std::max<double>(worst, std::fabs(a.l[i] - b.l[i]));
+        check(worst < 1e-3, "resonators: same sound at block 128 and 1024", kind, worst);
+        Host s; s.c[INSTRUMENT] = kind; s.play({{0, 0x90, 48, 110}, {24000, 0x80, 48, 0}}, 40, 1024);
+        check(s.rms(39, 40) == 0, "resonators: goes fully to sleep", kind, s.rms(39, 40));
+        h.c[INSTRUMENT] = 0; h.play({}, .2);
+        check(h.rms(0, .2) == 0, "resonators: changing instrument stops the notes", kind);
+        h.play({{0, 0x90, 60, 100}}, 1);
+        check(h.l == grand.l && h.r == grand.r, "resonators: the grand is unchanged afterwards", kind);
+    }
     for (double hz : {44100., 96000.}) {
         Host h(hz); h.c[ROOM] = 0; h.play({{0, 0x90, 69, 90}}, 1.1);
         check(std::fabs(cents(h, 440)) <= 3, "in tune at rate", hz, cents(h, 440));
@@ -318,7 +407,7 @@ static void demo(const std::string& out) {
 // Each event line is: milliseconds status data1 data2
 static int renderFile(int argc, char** argv) {
     if (argc < 6) return 1;
-    static const char* names[] = {"gain", "tone", "room", "width", "pedal", "touch", "quality", "tuning", "resonance", "evenness"};
+    static const char* names[] = {"gain", "tone", "room", "width", "pedal", "touch", "quality", "tuning", "resonance", "evenness", "instrument"};
     std::vector<Ev> ev;
     std::FILE* f = std::fopen(argv[3], "r");
     if (!f) return 1;

@@ -8,15 +8,93 @@
 @prefix units: <http://lv2plug.in/ns/extensions/units#> .
 @prefix urid: <http://lv2plug.in/ns/ext/urid#> .
 
-<urn:open-grand-lv2:preset:concert-grand> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Concert Grand" ;
-    lv2:port [ lv2:symbol "tone" ; pset:value 0.0 ] , [ lv2:symbol "room" ; pset:value 100.0 ] , [ lv2:symbol "width" ; pset:value 100.0 ] , [ lv2:symbol "pedal" ; pset:value 10.0 ] , [ lv2:symbol "gain" ; pset:value 0.0 ] .
-<urn:open-grand-lv2:preset:close-studio> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Close Studio" ;
-    lv2:port [ lv2:symbol "tone" ; pset:value 0.0 ] , [ lv2:symbol "room" ; pset:value 0.0 ] , [ lv2:symbol "width" ; pset:value 82.0 ] , [ lv2:symbol "pedal" ; pset:value 0.0 ] , [ lv2:symbol "gain" ; pset:value 0.0 ] .
-<urn:open-grand-lv2:preset:felt-wood> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Felt & Wood" ;
-    lv2:port [ lv2:symbol "tone" ; pset:value -0.78 ] , [ lv2:symbol "room" ; pset:value 19.0 ] , [ lv2:symbol "width" ; pset:value 68.0 ] , [ lv2:symbol "pedal" ; pset:value 16.0 ] , [ lv2:symbol "gain" ; pset:value 0.0 ] .
-<urn:open-grand-lv2:preset:recital-hall> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Recital Hall" ;
-    lv2:port [ lv2:symbol "tone" ; pset:value -0.25 ] , [ lv2:symbol "room" ; pset:value 73.0 ] , [ lv2:symbol "width" ; pset:value 112.0 ] , [ lv2:symbol "pedal" ; pset:value 9.0 ] , [ lv2:symbol "gain" ; pset:value -1.0 ] .
-<urn:open-grand-lv2:preset:bright-pop> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Bright Pop" ;
-    lv2:port [ lv2:symbol "tone" ; pset:value 0.68 ] , [ lv2:symbol "room" ; pset:value 12.0 ] , [ lv2:symbol "width" ; pset:value 88.0 ] , [ lv2:symbol "pedal" ; pset:value 4.0 ] , [ lv2:symbol "gain" ; pset:value -2.0 ] .
-<urn:open-grand-lv2:preset:wide-nocturne> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Wide Nocturne" ;
-    lv2:port [ lv2:symbol "tone" ; pset:value -0.48 ] , [ lv2:symbol "room" ; pset:value 100.0 ] , [ lv2:symbol "width" ; pset:value 138.0 ] , [ lv2:symbol "pedal" ; pset:value 26.0 ] , [ lv2:symbol "gain" ; pset:value -3.0 ] .
+<urn:open-grand-lv2:preset:concert-grand> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Concert Grand" ; pset:bank <urn:open-grand-lv2:bank:grand> ;
+    lv2:port [ lv2:symbol "tone" ; pset:value 0.0 ] , [ lv2:symbol "room" ; pset:value 100.0 ] , [ lv2:symbol "width" ; pset:value 100.0 ] , [ lv2:symbol "pedal" ; pset:value 10.0 ] , [ lv2:symbol "gain" ; pset:value 0.0 ] , [ lv2:symbol "instrument" ; pset:value 0.0 ] .
+<urn:open-grand-lv2:preset:close-studio> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Close Studio" ; pset:bank <urn:open-grand-lv2:bank:grand> ;
+    lv2:port [ lv2:symbol "tone" ; pset:value 0.0 ] , [ lv2:symbol "room" ; pset:value 0.0 ] , [ lv2:symbol "width" ; pset:value 82.0 ] , [ lv2:symbol "pedal" ; pset:value 0.0 ] , [ lv2:symbol "gain" ; pset:value 0.0 ] , [ lv2:symbol "instrument" ; pset:value 0.0 ] .
+<urn:open-grand-lv2:preset:felt-wood> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Felt & Wood" ; pset:bank <urn:open-grand-lv2:bank:grand> ;
+    lv2:port [ lv2:symbol "tone" ; pset:value -0.78 ] , [ lv2:symbol "room" ; pset:value 19.0 ] , [ lv2:symbol "width" ; pset:value 68.0 ] , [ lv2:symbol "pedal" ; pset:value 16.0 ] , [ lv2:symbol "gain" ; pset:value 0.0 ] , [ lv2:symbol "instrument" ; pset:value 0.0 ] .
+<urn:open-grand-lv2:preset:recital-hall> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Recital Hall" ; pset:bank <urn:open-grand-lv2:bank:grand> ;
+    lv2:port [ lv2:symbol "tone" ; pset:value -0.25 ] , [ lv2:symbol "room" ; pset:value 73.0 ] , [ lv2:symbol "width" ; pset:value 112.0 ] , [ lv2:symbol "pedal" ; pset:value 9.0 ] , [ lv2:symbol "gain" ; pset:value -1.0 ] , [ lv2:symbol "instrument" ; pset:value 0.0 ] .
+<urn:open-grand-lv2:preset:bright-pop> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Bright Pop" ; pset:bank <urn:open-grand-lv2:bank:grand> ;
+    lv2:port [ lv2:symbol "tone" ; pset:value 0.68 ] , [ lv2:symbol "room" ; pset:value 12.0 ] , [ lv2:symbol "width" ; pset:value 88.0 ] , [ lv2:symbol "pedal" ; pset:value 4.0 ] , [ lv2:symbol "gain" ; pset:value -2.0 ] , [ lv2:symbol "instrument" ; pset:value 0.0 ] .
+<urn:open-grand-lv2:preset:wide-nocturne> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Wide Nocturne" ; pset:bank <urn:open-grand-lv2:bank:grand> ;
+    lv2:port [ lv2:symbol "tone" ; pset:value -0.48 ] , [ lv2:symbol "room" ; pset:value 100.0 ] , [ lv2:symbol "width" ; pset:value 138.0 ] , [ lv2:symbol "pedal" ; pset:value 26.0 ] , [ lv2:symbol "gain" ; pset:value -3.0 ] , [ lv2:symbol "instrument" ; pset:value 0.0 ] .
+<urn:open-grand-lv2:preset:psr-36-piano> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "PSR-36 Piano" ; pset:bank <urn:open-grand-lv2:bank:family> ;
+    lv2:port [ lv2:symbol "tone" ; pset:value 0.0 ] , [ lv2:symbol "gain" ; pset:value 0.0 ] , [ lv2:symbol "instrument" ; pset:value 1.0 ] .
+<urn:open-grand-lv2:preset:psr-16-piano> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "PSR-16 Piano" ; pset:bank <urn:open-grand-lv2:bank:family> ;
+    lv2:port [ lv2:symbol "tone" ; pset:value 0.0 ] , [ lv2:symbol "gain" ; pset:value 0.0 ] , [ lv2:symbol "instrument" ; pset:value 2.0 ] .
+<urn:open-grand-lv2:preset:conn-552-organ> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Conn 552 Organ" ; pset:bank <urn:open-grand-lv2:bank:family> ;
+    lv2:port [ lv2:symbol "tone" ; pset:value 0.0 ] , [ lv2:symbol "gain" ; pset:value 0.0 ] , [ lv2:symbol "instrument" ; pset:value 3.0 ] .
+<urn:open-grand-lv2:preset:psr-36-elec-piano> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "PSR-36 Elec. Piano" ; pset:bank <urn:open-grand-lv2:bank:family> ;
+    lv2:port [ lv2:symbol "tone" ; pset:value 0.0 ] , [ lv2:symbol "gain" ; pset:value 0.0 ] , [ lv2:symbol "instrument" ; pset:value 4.0 ] .
+<urn:open-grand-lv2:preset:psr-36-harpsichord> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "PSR-36 Harpsichord" ; pset:bank <urn:open-grand-lv2:bank:family> ;
+    lv2:port [ lv2:symbol "tone" ; pset:value 0.0 ] , [ lv2:symbol "gain" ; pset:value 0.0 ] , [ lv2:symbol "instrument" ; pset:value 5.0 ] .
+<urn:open-grand-lv2:preset:psr-36-music-box> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "PSR-36 Music Box" ; pset:bank <urn:open-grand-lv2:bank:family> ;
+    lv2:port [ lv2:symbol "tone" ; pset:value 0.0 ] , [ lv2:symbol "gain" ; pset:value 0.0 ] , [ lv2:symbol "instrument" ; pset:value 6.0 ] .
+<urn:open-grand-lv2:preset:psr-36-vibes> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "PSR-36 Vibes" ; pset:bank <urn:open-grand-lv2:bank:family> ;
+    lv2:port [ lv2:symbol "tone" ; pset:value 0.0 ] , [ lv2:symbol "gain" ; pset:value 0.0 ] , [ lv2:symbol "instrument" ; pset:value 7.0 ] .
+<urn:open-grand-lv2:preset:old-upright> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Old Upright" ; pset:bank <urn:open-grand-lv2:bank:pianos> ;
+    lv2:port [ lv2:symbol "tone" ; pset:value 0.0 ] , [ lv2:symbol "room" ; pset:value 15.0 ] , [ lv2:symbol "width" ; pset:value 70.0 ] , [ lv2:symbol "pedal" ; pset:value 10.0 ] , [ lv2:symbol "gain" ; pset:value 0.0 ] , [ lv2:symbol "instrument" ; pset:value 8.0 ] .
+<urn:open-grand-lv2:preset:honky-tonk> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Honky-Tonk" ; pset:bank <urn:open-grand-lv2:bank:pianos> ;
+    lv2:port [ lv2:symbol "tone" ; pset:value 0.0 ] , [ lv2:symbol "room" ; pset:value 15.0 ] , [ lv2:symbol "width" ; pset:value 70.0 ] , [ lv2:symbol "pedal" ; pset:value 10.0 ] , [ lv2:symbol "gain" ; pset:value 0.0 ] , [ lv2:symbol "instrument" ; pset:value 9.0 ] .
+<urn:open-grand-lv2:preset:rhodes-style> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Rhodes-Style" ; pset:bank <urn:open-grand-lv2:bank:electric> ;
+    lv2:port [ lv2:symbol "tone" ; pset:value 0.0 ] , [ lv2:symbol "gain" ; pset:value 0.0 ] , [ lv2:symbol "instrument" ; pset:value 10.0 ] .
+<urn:open-grand-lv2:preset:wurlitzer-style> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Wurlitzer-Style" ; pset:bank <urn:open-grand-lv2:bank:electric> ;
+    lv2:port [ lv2:symbol "tone" ; pset:value 0.0 ] , [ lv2:symbol "gain" ; pset:value 0.0 ] , [ lv2:symbol "instrument" ; pset:value 11.0 ] .
+<urn:open-grand-lv2:preset:fortepiano> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Fortepiano" ; pset:bank <urn:open-grand-lv2:bank:pianos> ;
+    lv2:port [ lv2:symbol "tone" ; pset:value 0.0 ] , [ lv2:symbol "room" ; pset:value 30.0 ] , [ lv2:symbol "width" ; pset:value 100.0 ] , [ lv2:symbol "pedal" ; pset:value 10.0 ] , [ lv2:symbol "gain" ; pset:value 0.0 ] , [ lv2:symbol "instrument" ; pset:value 12.0 ] .
+<urn:open-grand-lv2:preset:concert-harp> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Concert Harp" ; pset:bank <urn:open-grand-lv2:bank:plucked> ;
+    lv2:port [ lv2:symbol "tone" ; pset:value 0.0 ] , [ lv2:symbol "room" ; pset:value 80.0 ] , [ lv2:symbol "width" ; pset:value 100.0 ] , [ lv2:symbol "pedal" ; pset:value 10.0 ] , [ lv2:symbol "gain" ; pset:value 0.0 ] , [ lv2:symbol "instrument" ; pset:value 13.0 ] .
+<urn:open-grand-lv2:preset:nylon-guitar> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Nylon Guitar" ; pset:bank <urn:open-grand-lv2:bank:plucked> ;
+    lv2:port [ lv2:symbol "tone" ; pset:value 0.0 ] , [ lv2:symbol "room" ; pset:value 25.0 ] , [ lv2:symbol "width" ; pset:value 100.0 ] , [ lv2:symbol "pedal" ; pset:value 10.0 ] , [ lv2:symbol "gain" ; pset:value 0.0 ] , [ lv2:symbol "instrument" ; pset:value 14.0 ] .
+<urn:open-grand-lv2:preset:hammered-dulcimer> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Hammered Dulcimer" ; pset:bank <urn:open-grand-lv2:bank:struck> ;
+    lv2:port [ lv2:symbol "tone" ; pset:value 0.0 ] , [ lv2:symbol "room" ; pset:value 40.0 ] , [ lv2:symbol "width" ; pset:value 100.0 ] , [ lv2:symbol "pedal" ; pset:value 10.0 ] , [ lv2:symbol "gain" ; pset:value 0.0 ] , [ lv2:symbol "instrument" ; pset:value 15.0 ] .
+<urn:open-grand-lv2:preset:marimba> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Marimba" ; pset:bank <urn:open-grand-lv2:bank:struck> ;
+    lv2:port [ lv2:symbol "tone" ; pset:value 0.0 ] , [ lv2:symbol "room" ; pset:value 50.0 ] , [ lv2:symbol "width" ; pset:value 100.0 ] , [ lv2:symbol "pedal" ; pset:value 10.0 ] , [ lv2:symbol "gain" ; pset:value 0.0 ] , [ lv2:symbol "instrument" ; pset:value 16.0 ] .
+<urn:open-grand-lv2:preset:toy-piano> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Toy Piano" ; pset:bank <urn:open-grand-lv2:bank:pianos> ;
+    lv2:port [ lv2:symbol "tone" ; pset:value 0.0 ] , [ lv2:symbol "room" ; pset:value 15.0 ] , [ lv2:symbol "width" ; pset:value 100.0 ] , [ lv2:symbol "pedal" ; pset:value 10.0 ] , [ lv2:symbol "gain" ; pset:value 0.0 ] , [ lv2:symbol "instrument" ; pset:value 17.0 ] .
+<urn:open-grand-lv2:preset:psr-36-brass> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "PSR-36 Brass" ; pset:bank <urn:open-grand-lv2:bank:family> ;
+    lv2:port [ lv2:symbol "tone" ; pset:value 0.0 ] , [ lv2:symbol "gain" ; pset:value 0.0 ] , [ lv2:symbol "instrument" ; pset:value 18.0 ] .
+<urn:open-grand-lv2:preset:psr-36-horn> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "PSR-36 Horn" ; pset:bank <urn:open-grand-lv2:bank:family> ;
+    lv2:port [ lv2:symbol "tone" ; pset:value 0.0 ] , [ lv2:symbol "gain" ; pset:value 0.0 ] , [ lv2:symbol "instrument" ; pset:value 19.0 ] .
+<urn:open-grand-lv2:preset:psr-36-flute> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "PSR-36 Flute" ; pset:bank <urn:open-grand-lv2:bank:family> ;
+    lv2:port [ lv2:symbol "tone" ; pset:value 0.0 ] , [ lv2:symbol "gain" ; pset:value 0.0 ] , [ lv2:symbol "instrument" ; pset:value 20.0 ] .
+<urn:open-grand-lv2:preset:psr-36-oboe> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "PSR-36 Oboe" ; pset:bank <urn:open-grand-lv2:bank:family> ;
+    lv2:port [ lv2:symbol "tone" ; pset:value 0.0 ] , [ lv2:symbol "gain" ; pset:value 0.0 ] , [ lv2:symbol "instrument" ; pset:value 21.0 ] .
+<urn:open-grand-lv2:preset:psr-36-clarinet> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "PSR-36 Clarinet" ; pset:bank <urn:open-grand-lv2:bank:family> ;
+    lv2:port [ lv2:symbol "tone" ; pset:value 0.0 ] , [ lv2:symbol "gain" ; pset:value 0.0 ] , [ lv2:symbol "instrument" ; pset:value 22.0 ] .
+<urn:open-grand-lv2:preset:psr-36-strings> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "PSR-36 Strings" ; pset:bank <urn:open-grand-lv2:bank:family> ;
+    lv2:port [ lv2:symbol "tone" ; pset:value 0.0 ] , [ lv2:symbol "gain" ; pset:value 0.0 ] , [ lv2:symbol "instrument" ; pset:value 23.0 ] .
+<urn:open-grand-lv2:preset:psr-36-jazz-organ> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "PSR-36 Jazz Organ" ; pset:bank <urn:open-grand-lv2:bank:family> ;
+    lv2:port [ lv2:symbol "tone" ; pset:value 0.0 ] , [ lv2:symbol "gain" ; pset:value 0.0 ] , [ lv2:symbol "instrument" ; pset:value 24.0 ] .
+<urn:open-grand-lv2:preset:psr-36-elec-guitar> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "PSR-36 Elec. Guitar" ; pset:bank <urn:open-grand-lv2:bank:family> ;
+    lv2:port [ lv2:symbol "tone" ; pset:value 0.0 ] , [ lv2:symbol "gain" ; pset:value 0.0 ] , [ lv2:symbol "instrument" ; pset:value 25.0 ] .
+<urn:open-grand-lv2:preset:steel-string-guitar> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Steel-String Guitar" ; pset:bank <urn:open-grand-lv2:bank:plucked> ;
+    lv2:port [ lv2:symbol "tone" ; pset:value 0.0 ] , [ lv2:symbol "room" ; pset:value 25.0 ] , [ lv2:symbol "width" ; pset:value 100.0 ] , [ lv2:symbol "pedal" ; pset:value 10.0 ] , [ lv2:symbol "gain" ; pset:value 0.0 ] , [ lv2:symbol "instrument" ; pset:value 26.0 ] .
+<urn:open-grand-lv2:preset:banjo> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Banjo" ; pset:bank <urn:open-grand-lv2:bank:plucked> ;
+    lv2:port [ lv2:symbol "tone" ; pset:value 0.0 ] , [ lv2:symbol "room" ; pset:value 20.0 ] , [ lv2:symbol "width" ; pset:value 100.0 ] , [ lv2:symbol "pedal" ; pset:value 10.0 ] , [ lv2:symbol "gain" ; pset:value 0.0 ] , [ lv2:symbol "instrument" ; pset:value 27.0 ] .
+<urn:open-grand-lv2:preset:koto> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Koto" ; pset:bank <urn:open-grand-lv2:bank:plucked> ;
+    lv2:port [ lv2:symbol "tone" ; pset:value 0.0 ] , [ lv2:symbol "room" ; pset:value 40.0 ] , [ lv2:symbol "width" ; pset:value 100.0 ] , [ lv2:symbol "pedal" ; pset:value 10.0 ] , [ lv2:symbol "gain" ; pset:value 0.0 ] , [ lv2:symbol "instrument" ; pset:value 28.0 ] .
+<urn:open-grand-lv2:preset:ukulele> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Ukulele" ; pset:bank <urn:open-grand-lv2:bank:plucked> ;
+    lv2:port [ lv2:symbol "tone" ; pset:value 0.0 ] , [ lv2:symbol "room" ; pset:value 20.0 ] , [ lv2:symbol "width" ; pset:value 100.0 ] , [ lv2:symbol "pedal" ; pset:value 10.0 ] , [ lv2:symbol "gain" ; pset:value 0.0 ] , [ lv2:symbol "instrument" ; pset:value 29.0 ] .
+<urn:open-grand-lv2:preset:harpsichord> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Harpsichord" ; pset:bank <urn:open-grand-lv2:bank:pianos> ;
+    lv2:port [ lv2:symbol "tone" ; pset:value 0.0 ] , [ lv2:symbol "room" ; pset:value 45.0 ] , [ lv2:symbol "width" ; pset:value 100.0 ] , [ lv2:symbol "pedal" ; pset:value 10.0 ] , [ lv2:symbol "gain" ; pset:value 0.0 ] , [ lv2:symbol "instrument" ; pset:value 30.0 ] .
+<urn:open-grand-lv2:preset:clavichord> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Clavichord" ; pset:bank <urn:open-grand-lv2:bank:pianos> ;
+    lv2:port [ lv2:symbol "tone" ; pset:value 0.0 ] , [ lv2:symbol "room" ; pset:value 10.0 ] , [ lv2:symbol "width" ; pset:value 100.0 ] , [ lv2:symbol "pedal" ; pset:value 10.0 ] , [ lv2:symbol "gain" ; pset:value 0.0 ] , [ lv2:symbol "instrument" ; pset:value 31.0 ] .
+<urn:open-grand-lv2:preset:upright-bass> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Upright Bass" ; pset:bank <urn:open-grand-lv2:bank:plucked> ;
+    lv2:port [ lv2:symbol "tone" ; pset:value 0.0 ] , [ lv2:symbol "room" ; pset:value 20.0 ] , [ lv2:symbol "width" ; pset:value 100.0 ] , [ lv2:symbol "pedal" ; pset:value 10.0 ] , [ lv2:symbol "gain" ; pset:value 0.0 ] , [ lv2:symbol "instrument" ; pset:value 32.0 ] .
+<urn:open-grand-lv2:preset:pizzicato-strings> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Pizzicato Strings" ; pset:bank <urn:open-grand-lv2:bank:plucked> ;
+    lv2:port [ lv2:symbol "tone" ; pset:value 0.0 ] , [ lv2:symbol "room" ; pset:value 60.0 ] , [ lv2:symbol "width" ; pset:value 100.0 ] , [ lv2:symbol "pedal" ; pset:value 10.0 ] , [ lv2:symbol "gain" ; pset:value 0.0 ] , [ lv2:symbol "instrument" ; pset:value 33.0 ] .
+<urn:open-grand-lv2:preset:celesta> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Celesta" ; pset:bank <urn:open-grand-lv2:bank:struck> ;
+    lv2:port [ lv2:symbol "tone" ; pset:value 0.0 ] , [ lv2:symbol "room" ; pset:value 40.0 ] , [ lv2:symbol "width" ; pset:value 100.0 ] , [ lv2:symbol "pedal" ; pset:value 10.0 ] , [ lv2:symbol "gain" ; pset:value 0.0 ] , [ lv2:symbol "instrument" ; pset:value 34.0 ] .
+<urn:open-grand-lv2:preset:vibraphone> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Vibraphone" ; pset:bank <urn:open-grand-lv2:bank:struck> ;
+    lv2:port [ lv2:symbol "tone" ; pset:value 0.0 ] , [ lv2:symbol "room" ; pset:value 45.0 ] , [ lv2:symbol "width" ; pset:value 100.0 ] , [ lv2:symbol "pedal" ; pset:value 10.0 ] , [ lv2:symbol "gain" ; pset:value 0.0 ] , [ lv2:symbol "instrument" ; pset:value 35.0 ] .
+<urn:open-grand-lv2:preset:xylophone> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Xylophone" ; pset:bank <urn:open-grand-lv2:bank:struck> ;
+    lv2:port [ lv2:symbol "tone" ; pset:value 0.0 ] , [ lv2:symbol "room" ; pset:value 40.0 ] , [ lv2:symbol "width" ; pset:value 100.0 ] , [ lv2:symbol "pedal" ; pset:value 10.0 ] , [ lv2:symbol "gain" ; pset:value 0.0 ] , [ lv2:symbol "instrument" ; pset:value 36.0 ] .
+<urn:open-grand-lv2:preset:glockenspiel> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Glockenspiel" ; pset:bank <urn:open-grand-lv2:bank:struck> ;
+    lv2:port [ lv2:symbol "tone" ; pset:value 0.0 ] , [ lv2:symbol "room" ; pset:value 50.0 ] , [ lv2:symbol "width" ; pset:value 100.0 ] , [ lv2:symbol "pedal" ; pset:value 10.0 ] , [ lv2:symbol "gain" ; pset:value 0.0 ] , [ lv2:symbol "instrument" ; pset:value 37.0 ] .
+<urn:open-grand-lv2:preset:kalimba> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Kalimba" ; pset:bank <urn:open-grand-lv2:bank:struck> ;
+    lv2:port [ lv2:symbol "tone" ; pset:value 0.0 ] , [ lv2:symbol "room" ; pset:value 25.0 ] , [ lv2:symbol "width" ; pset:value 100.0 ] , [ lv2:symbol "pedal" ; pset:value 10.0 ] , [ lv2:symbol "gain" ; pset:value 0.0 ] , [ lv2:symbol "instrument" ; pset:value 38.0 ] .
+<urn:open-grand-lv2:preset:tubular-bells> a pset:Preset ; lv2:appliesTo <urn:open-grand-lv2:piano> ; rdfs:label "Tubular Bells" ; pset:bank <urn:open-grand-lv2:bank:struck> ;
+    lv2:port [ lv2:symbol "tone" ; pset:value 0.0 ] , [ lv2:symbol "room" ; pset:value 70.0 ] , [ lv2:symbol "width" ; pset:value 100.0 ] , [ lv2:symbol "pedal" ; pset:value 10.0 ] , [ lv2:symbol "gain" ; pset:value 0.0 ] , [ lv2:symbol "instrument" ; pset:value 39.0 ] .

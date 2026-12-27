@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open Grand</title>
+<style>
+:root { color-scheme: dark; --bg: #0d0f12; --panel: #1a1e24; --line: #39414d; --text: #e9e7e1; --dim: #a4adb8; --gold: #e3b25c; --felt: #7d1f24; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text); font: 16px/1.45 system-ui, sans-serif; }
+main { max-width: 1240px; margin: 0 auto; padding: 24px 16px 32px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+h1 { font: 600 30px/1.1 Georgia, serif; margin: 0 auto 0 0; }
+button, select { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 8px 14px; min-height: 40px; cursor: pointer; }
+button:hover { border-color: var(--dim); }
+button[aria-pressed=true] { background: var(--gold); border-color: var(--gold); color: #1b1407; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+#chooser { display: grid; grid-template-columns: 48px minmax(0, 420px) 48px; gap: 8px; }
+#chooser button { padding: 0; font-size: 24px; line-height: 1; }
+#chooser select { width: 100%; font-weight: 600; }
+summary { cursor: pointer; padding: 8px 0; color: var(--gold); width: max-content; }
+#controls { padding-top: 8px; }
+#scroller { overflow-x: auto; padding-bottom: 6px; }
+#keyboard { position: relative; min-width: 1040px; height: 210px; border-top: 5px solid var(--felt); touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
+.key { position: absolute; top: 0; border-radius: 0 0 4px 4px; }
+.white { height: 100%; background: #e9e7e1; border: 1px solid #8d8b86; border-top: 0; }
+.black { height: 62%; background: #15171a; border: 1px solid #000; z-index: 1; }
+.key.on { background: var(--gold); }
+.key span { position: absolute; bottom: 6px; left: 0; right: 0; text-align: center; font-size: 12px; color: #4d4a44; pointer-events: none; }
+.black span { color: #c9c5bb; }
+.key.on span { color: #1b1407; }
+#playing { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+#playing p { margin: 0; color: var(--dim); flex: 1 1 340px; }
+#controls { display: grid; gap: 16px 28px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+#controls label { display: grid; grid-template-columns: 1fr auto; gap: 4px; align-content: start; }
+#controls input, #controls select { grid-column: 1 / -1; width: 100%; accent-color: var(--gold); }
+output { color: var(--dim); font-variant-numeric: tabular-nums; }
+label.off { opacity: .4; }
+/* Fingers need wide keys, so touch screens show part of the keyboard. Octave buttons move it. */
+@media (pointer: coarse) { #keyboard { min-width: 2300px; } #scroller { overflow-x: hidden; } #hint { display: none; } }
+@media (max-width: 700px), (max-height: 500px) {
+  main { padding: 10px 10px 20px; gap: 10px; }
+  header { gap: 6px; }
+  h1 { font-size: 20px; }
+  button, select { padding: 6px 10px; }
+  #chooser { grid-template-columns: 48px minmax(0, 1fr) 48px; }
+  #keyboard { height: clamp(130px, 38vh, 230px); }
+}
+footer, #status { color: var(--dim); font-size: 14px; }
+#status { margin: 0; min-height: 1.45em; }
+a { color: var(--gold); }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Open Grand</h1>
+  <button id="phrase">Phrase</button>
+  <button id="run">Glissando</button>
+  <button id="connect">Connect MIDI</button>
+</header>
+<p id="status" role="status">Pick an instrument and play.</p>
+<div id="chooser">
+  <button id="previous" aria-label="Previous instrument">‹</button>
+  <select id="instrument" aria-label="Instrument"></select>
+  <button id="next" aria-label="Next instrument">›</button>
+</div>
+<section aria-label="Keyboard">
+  <div id="scroller"><div id="keyboard"></div></div>
+  <div id="playing">
+    <button id="down" aria-label="One octave lower">Octave −</button>
+    <button id="up" aria-label="One octave higher">Octave +</button>
+    <button id="pedal" aria-pressed="false">Sustain pedal</button>
+    <p id="hint">Click the keys, lower down for louder, and drag to slide. Or use the letters marked on them, with the space bar as the pedal.</p>
+  </div>
+</section>
+<details id="more"><summary>Sound controls</summary><div id="controls"></div></details>
+<footer>Every sound is calculated as you play. Except for the concert grand, the instruments are approximations that have not been compared with real ones.
+Piano engine: <a href="https://github.com/o-zhu/open_grand">Open Grand</a> by Oliver Zhu, by way of <a href="https://github.com/thales77/open-grand-lv2">Open Grand LV2</a> (MIT).
+Its data is adapted from <a href="https://bitklavier.com/the-bitklavier-grand/">The bitKlavier Grand</a>, Princeton University, and the <a href="https://doi.org/10.5281/zenodo.4116247">Open Database of Spatial Room Impulse Responses</a>, Detmold University of Music (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).</footer>
+</main>
+<script id="wasm" type="text/plain">%WASM%</script>
+<script id="params" type="text/plain">%PARAMS%</script>
+<script id="worklet" type="text/plain">
+registerProcessor('open-grand', class extends AudioWorkletProcessor {
+  constructor({processorOptions: {wasm, params}}) {
+    super();
+    const module = new WebAssembly.Module(wasm), imports = {};
+    // The C library wants a console. Nothing is ever written to it.
+    for (const {module: m, name} of WebAssembly.Module.imports(module)) (imports[m] ??= {})[name] = () => 8;
+    const e = this.e = new WebAssembly.Instance(module, imports).exports;
+    e._initialize();
+    const place = e.create();  // may grow the memory, so look at the memory afterwards
+    new Uint8Array(e.memory.buffer).set(new Uint8Array(params), place);
+    e.start(sampleRate);
+    this.song = [];
+    this.port.onmessage = ({data}) => {
+      if (data.midi) e.midi(...data.midi);
+      if (data.control) e.control(...data.control);
+      if (data.song) this.song = data.song.map(([ms, ...m]) => [currentFrame + ms * sampleRate / 1000, ...m]);
+    };
+    this.port.postMessage({ready: true});
+  }
+  process(_, [[left, right]]) {
+    const e = this.e;
+    while (this.song.length && this.song[0][0] < currentFrame + left.length) {
+      const [, ...m] = this.song.shift();
+      e.midi(...m);
+      this.port.postMessage({played: m});
+    }
+    e.run(left.length);
+    left.set(new Float32Array(e.memory.buffer, e.leftChannel(), left.length));
+    right.set(new Float32Array(e.memory.buffer, e.rightChannel(), left.length));
+    return true;
+  }
+});
+</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const make = (tag, props, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
+const status = text => $('status').textContent = text;
+
+// --- Instruments: [name, value of the Instrument control, room %, width %], as in presets.ttl
+const GROUPS = {
+  'Pianos': [['Concert Grand', 0, 100, 100], ['Old Upright', 8, 15, 70], ['Honky-Tonk', 9, 15, 70], ['Fortepiano', 12, 30, 100], ['Harpsichord', 30, 45, 100], ['Clavichord', 31, 10, 100], ['Toy Piano', 17, 15, 100]],
+  'Electric pianos': [['Rhodes-Style', 10], ['Wurlitzer-Style', 11]],
+  'Home keyboards': [['PSR-36 Piano', 1], ['PSR-36 Elec. Piano', 4], ['PSR-36 Harpsichord', 5], ['PSR-36 Music Box', 6], ['PSR-36 Vibes', 7],
+    ['PSR-36 Brass', 18], ['PSR-36 Horn', 19], ['PSR-36 Flute', 20], ['PSR-36 Oboe', 21], ['PSR-36 Clarinet', 22], ['PSR-36 Strings', 23],
+    ['PSR-36 Jazz Organ', 24], ['PSR-36 Elec. Guitar', 25], ['PSR-16 Piano', 2], ['Conn 552 Organ', 3]],
+  'Harp, guitars and plucked strings': [['Concert Harp', 13, 80, 100], ['Nylon Guitar', 14, 25, 100], ['Steel-String Guitar', 26, 25, 100], ['Ukulele', 29, 20, 100],
+    ['Banjo', 27, 20, 100], ['Koto', 28, 40, 100], ['Upright Bass', 32, 20, 100], ['Pizzicato Strings', 33, 60, 100]],
+  'Bells, bars and struck strings': [['Hammered Dulcimer', 15, 40, 100], ['Marimba', 16, 50, 100], ['Vibraphone', 35, 45, 100], ['Xylophone', 36, 40, 100],
+    ['Glockenspiel', 37, 50, 100], ['Celesta', 34, 40, 100], ['Kalimba', 38, 25, 100], ['Tubular Bells', 39, 70, 100]],
+};
+// --- Controls: [name, index, min, max, step, start, unit, instruments it affects]
+const LUNE = [0, 8, 9, 12], MODAL = [13, 14, 15, 16, 17, ...Array.from({length: 14}, (_, i) => 26 + i)], ROOMY = [...LUNE, ...MODAL];
+const CONTROLS = [
+  ['Output', 0, -36, 12, 1, 0, ' dB'],
+  ['Voicing', 1, -1, 1, .05, 0, ''],
+  ['Concert Room', 2, 0, 100, 1, 100, ' %', ROOMY],
+  ['Stereo Width', 3, 0, 150, 1, 100, ' %', ROOMY],
+  ['String Resonance', 8, 0, 200, 1, 100, ' %', LUNE],
+  ['A4 Tuning', 7, 415, 466, 1, 440, ' Hz'],
+  ['Touch', 5, ['Balanced', 'Gentle', 'Linear', 'Original'], 0, 0, 0, '', [...ROOMY, 10, 11]],
+  ['Quality', 6, ['Eco', 'Balanced', 'Full'], 0, 0, 2, '', LUNE],
+];
+let instrument = 0;
+const values = Object.fromEntries(CONTROLS.map(c => [c[1], c[5]])), inputs = {};
+
+function setControl(index, value) {
+  values[index] = value;
+  const {input, output, unit} = inputs[index];
+  input.value = value;
+  if (output) output.textContent = value + unit;
+  send({control: [index, value]});
+}
+for (const [name, index, min, max, step, start, unit, affects] of CONTROLS) {
+  const list = Array.isArray(min);
+  const input = list ? make('select', {}, ...min.map((text, value) => make('option', {value, text}))) : make('input', {type: 'range', min, max, step});
+  const output = list ? '' : make('output');
+  const label = make('label', {}, name, output, input);
+  inputs[index] = {input, output, unit, label, affects};
+  input.value = start;
+  if (output) output.textContent = start + unit;
+  input.oninput = () => setControl(index, +input.value);
+  $('controls').append(label);
+}
+function choose(value, room = 100, width = 100) {
+  instrument = value;
+  $('instrument').value = value;
+  for (const {input, label, affects} of Object.values(inputs)) {
+    input.disabled = affects ? !affects.includes(value) : false;
+    label.classList.toggle('off', input.disabled);
+  }
+  setControl(1, 0); setControl(2, room); setControl(3, width);
+  send({control: [10, value]});
+}
+for (const [label, list] of Object.entries(GROUPS))
+  $('instrument').append(make('optgroup', {label}, ...list.map(([text, value]) => make('option', {text, value}))));
+const ALL = Object.values(GROUPS).flat();
+function pick(place) {
+  const [, value, room, width] = ALL[(place + ALL.length) % ALL.length];
+  start();
+  choose(value, room, width);
+}
+$('instrument').onchange = () => { pick($('instrument').selectedIndex); if (byPointer) $('instrument').blur(); };
+$('previous').onclick = () => pick($('instrument').selectedIndex - 1);
+$('next').onclick = () => pick($('instrument').selectedIndex + 1);
+// After choosing with a pointer, letters go back to playing notes. With the keyboard, focus stays.
+let byPointer = false;
+addEventListener('pointerdown', () => byPointer = true, true);
+addEventListener('keydown', () => byPointer = false, true);
+
+// --- Audio. Browsers only allow sound after a click or key press.
+let context, node, starting;
+const LOADING = 'Loading the sound engine…';
+const waiting = [];
+function send(message) { if (node) node.port.postMessage(message); else if (starting) waiting.push(message); }
+const bytes = id => Uint8Array.from(atob($(id).textContent), c => c.charCodeAt(0)).buffer;
+function start() {
+  if (context?.state === 'suspended') context.resume();
+  return starting ??= (async () => {
+    status(LOADING);
+    context = new AudioContext({latencyHint: 'interactive'});
+    // A data: address, because browsers refuse blob: ones here when the page is opened from disk.
+    await context.audioWorklet.addModule('data:text/javascript,' + encodeURIComponent($('worklet').textContent));
+    const created = new AudioWorkletNode(context, 'open-grand', {numberOfInputs: 0, outputChannelCount: [2],
+      processorOptions: {wasm: bytes('wasm'), params: bytes('params')}});
+    await new Promise((resolve, reject) => {
+      created.onprocessorerror = () => reject(new Error('the sound engine stopped'));
+      created.port.onmessage = ({data}) => {
+        if (data.ready) resolve();
+        if (data.played) {
+          const [a, key] = data.played;
+          light(key, a === 0x90, 'song');
+        }
+      };
+    });
+    created.onprocessorerror = () => status('The sound engine stopped. Reload the page to restart it.');
+    created.connect(context.destination);
+    node = created;
+    for (const [index, value] of Object.entries(values)) send({control: [+index, value]});
+    send({control: [10, instrument]});
+    waiting.splice(0).forEach(send);
+    if ($('status').textContent === LOADING) status('');
+  })().catch(error => status(`Sound could not start: ${error.message}. Try a current version of Chrome, Edge or Firefox.`));
+}
+
+// --- Notes. Several sources can hold the same key: mouse, computer keys, MIDI, a song.
+const keys = {}, holders = {};
+function light(key, on, source) {
+  const set = holders[key] ??= new Set();
+  on ? set.add(source) : set.delete(source);
+  keys[key]?.classList.toggle('on', set.size > 0);
+  return set.size;
+}
+function note(key, velocity, source) {
+  if (key < 21 || key > 108) return;
+  if (velocity) { start(); light(key, true, source); send({midi: [0x90, key, velocity]}); }
+  else if (holders[key]?.has(source) && !light(key, false, source)) send({midi: [0x80, key, 0]});
+}
+let pedalDown = false;
+function pedal(value) {
+  pedalDown = value > 63;
+  $('pedal').setAttribute('aria-pressed', pedalDown);
+  start();
+  send({midi: [0xb0, 64, value]});
+}
+$('pedal').onclick = () => pedal(pedalDown ? 0 : 127);
+
+// --- The keyboard on the page
+const isBlack = key => [1, 3, 6, 8, 10].includes(key % 12), WHITE = 100 / 52;
+for (let key = 21, white = 0; key <= 108; key++) {
+  const black = isBlack(key), e = keys[key] = make('div', {className: 'key ' + (black ? 'black' : 'white')}, make('span'));
+  e.dataset.key = key;
+  e.style.left = (black ? white - .3 : white) * WHITE + '%';
+  e.style.width = (black ? .6 : 1) * WHITE + '%';
+  if (!black) white++;
+  $('keyboard').append(e);
+}
+const pointers = new Map();
+function pointAt(event) {
+  const e = document.elementFromPoint(event.clientX, event.clientY)?.closest('.key'), key = e ? +e.dataset.key : null;
+  const old = pointers.get(event.pointerId);
+  if (key === old) return;
+  if (old != null) note(old, 0, 'p' + event.pointerId);
+  pointers.set(event.pointerId, key);
+  if (key !== null) {
+    const box = e.getBoundingClientRect();
+    note(key, Math.round(45 + 75 * Math.min(1, (event.clientY - box.top) / box.height)), 'p' + event.pointerId);
+  }
+}
+$('keyboard').addEventListener('pointerdown', event => {
+  if (event.button) return;
+  event.preventDefault();
+  event.target.releasePointerCapture?.(event.pointerId);
+  document.activeElement?.blur();
+  pointAt(event);
+});
+addEventListener('pointermove', event => { if (pointers.has(event.pointerId)) pointAt(event); });
+function lift(event) {
+  const key = pointers.get(event.pointerId);
+  if (key != null) note(key, 0, 'p' + event.pointerId);
+  pointers.delete(event.pointerId);
+}
+addEventListener('pointerup', lift);
+addEventListener('pointercancel', lift);
+
+// --- Computer keys, by position, so they work on any layout
+const CODES = ['KeyA', 'KeyW', 'KeyS', 'KeyE', 'KeyD', 'KeyF', 'KeyT', 'KeyG', 'KeyY', 'KeyH', 'KeyU', 'KeyJ', 'KeyK', 'KeyO', 'KeyL', 'KeyP', 'Semicolon'];
+const typed = new Map();
+let base = 60;
+function octave(by) {
+  base = Math.min(84, Math.max(24, base + by));
+  for (const e of Object.values(keys)) e.firstChild.textContent = '';
+  CODES.forEach((code, i) => { if (keys[base + i]) keys[base + i].firstChild.textContent = code === 'Semicolon' ? ';' : code.slice(3); });
+  const box = $('scroller');
+  const from = keys[base].offsetLeft, range = keys[base + 16].offsetLeft + keys[base + 16].offsetWidth - from;
+  box.scrollLeft = from - Math.max(0, (box.clientWidth - range) / 2);
+}
+$('down').onclick = () => octave(-12);
+$('up').onclick = () => octave(12);
+addEventListener('keydown', event => {
+  if (event.ctrlKey || event.metaKey || event.altKey || event.target.tagName === 'SELECT') return;
+  if (event.code === 'Space' && !['BUTTON', 'INPUT', 'A'].includes(event.target.tagName)) {
+    event.preventDefault();
+    if (!event.repeat) pedal(127);
+    typed.set('Space', true);
+  }
+  const i = CODES.indexOf(event.code);
+  if (i < 0 || event.repeat || typed.has(event.code)) return;
+  typed.set(event.code, base + i);
+  note(base + i, 88, event.code);
+});
+function letGo(code) {
+  if (!typed.has(code)) return;
+  code === 'Space' ? pedal(0) : note(typed.get(code), 0, code);
+  typed.delete(code);
+}
+addEventListener('keyup', event => letGo(event.code));
+addEventListener('blur', () => {
+  [...typed.keys()].forEach(letGo);
+  [...pointers.keys()].forEach(pointerId => lift({pointerId}));
+});
+// After a mouse click, give the space bar back to the pedal.
+addEventListener('click', event => { if (event.detail) event.target.closest('button')?.blur(); });
+
+// --- MIDI keyboard
+$('connect').onclick = async () => {
+  start();
+  if (!navigator.requestMIDIAccess) return status('This browser cannot use MIDI keyboards. Chrome and Edge can.');
+  status('Waiting for permission to use MIDI devices. The browser may be asking at the top of the window.');
+  try {
+    const access = await navigator.requestMIDIAccess();
+    const listen = () => {
+      for (const input of access.inputs.values()) input.onmidimessage = ({data: [a, b, c]}) => {
+        const type = a & 0xf0;
+        if (type === 0x90 || type === 0x80) note(b, type === 0x90 ? c : 0, 'midi' + input.id);
+        else if (type === 0xb0 && b === 64) pedal(c);
+        else if (type === 0xb0 && (b === 66 || b === 67)) send({midi: [0xb0, b, c]});
+      };
+      const names = [...access.inputs.values()].filter(i => i.state === 'connected').map(i => i.name);
+      status(names.length ? `Listening to ${names.join(', ')}.` : 'No MIDI keyboard found. Plug one in and it will connect.');
+    };
+    access.onstatechange = listen;
+    listen();
+  } catch { status('The browser blocked MIDI. Allow MIDI devices for this page and try again.'); }
+};
+
+// --- Songs: [milliseconds, status, key, velocity]
+function perform(notes) {
+  const events = notes.flatMap(([at, key, velocity, length]) => [[at, 0x90, key, velocity], [at + length, 0x80, key, 0]]);
+  events.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  for (const key in holders) if (holders[key].has('song') && !light(key, false, 'song')) send({midi: [0x80, +key, 0]});
+  start();
+  send({song: events});
+}
+$('phrase').onclick = () => {
+  const notes = [];
+  let t = 100;
+  for (const key of [48, 55, 60, 64, 67, 72, 76, 79]) { notes.push([t, key, 80, 900]); t += 220; }
+  t += 900;
+  for (const chord of [[41, 57, 60, 65], [43, 55, 59, 65], [48, 55, 60, 64]]) { for (const key of chord) notes.push([t, key, 90, 1000]); t += 1150; }
+  perform([...notes, [t + 300, 36, 90, 1500], [t + 300, 48, 90, 1500]]);
+};
+$('run').onclick = () => {
+  const up = [];
+  for (let key = 36; key <= 96; key++) if (!isBlack(key)) up.push(key);
+  perform([...up, ...up.slice(0, -1).reverse()].map((key, i) => [100 + i * 45, key, 60 + i % 35, 60]));
+};
+
+choose(0);
+octave(0);
+if (matchMedia('(pointer: coarse)').matches) setControl(6, 1);  // phones and tablets have less power to spare
+addEventListener('resize', () => octave(0));
+$('more').open = innerWidth > 700 && innerHeight > 700;
+</script>
+</body>
+</html>
