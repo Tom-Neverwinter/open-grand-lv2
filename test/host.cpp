@@ -264,6 +264,17 @@ static int tests() {
         bare.play({{0, 0x90, 60, 90}}, 1);
         check(quiet.l == bare.l && quiet.r == bare.r, "same sound without the display ports");
     }
+    {
+        // A struck note is loud at once. Unrepaired, F#5 and C#4 take 60 ms or more to build up.
+        double worst = 0; int at = 0;
+        for (int key : {49, 54, 61, 62, 63, 77, 78, 79}) for (int v : {60, 100}) {
+            Host h; h.c[ROOM] = 0; h.play({{0, 0x90, key, v}}, .3);
+            double start = h.rms(.006, .022), most = 0;
+            for (double t = 0; t < .2; t += .004) most = std::max(most, h.rms(t, t + .016));
+            if (db(most, start) > worst) worst = db(most, start), at = key;
+        }
+        check(worst < 2.5, "repaired keys do not swell in (key, dB)", at, worst);
+    }
     for (double hz : {44100., 96000.}) {
         Host h(hz); h.c[ROOM] = 0; h.play({{0, 0x90, 69, 90}}, 1.1);
         check(std::fabs(cents(h, 440)) <= 3, "in tune at rate", hz, cents(h, 440));

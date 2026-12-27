@@ -34,12 +34,12 @@ set(WIDGET ${CMAKE_CURRENT_SOURCE_DIR}/src/zynthian_widget_open_grand.py
     ${CMAKE_CURRENT_SOURCE_DIR}/src/zynthian_widget_open_grand.html)
 # Relink, and so copy the bundle files again, when only a description changes.
 set_property(TARGET open_grand PROPERTY LINK_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/manifest.ttl
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/open_grand.ttl ${CMAKE_CURRENT_SOURCE_DIR}/src/presets.ttl ${WIDGET})
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/open_grand.ttl ${CMAKE_CURRENT_SOURCE_DIR}/src/presets.ttl ${CMAKE_CURRENT_SOURCE_DIR}/src/lune.bin ${WIDGET})
 target_link_options(open_grand PRIVATE -Wl,--no-undefined)
 add_custom_command(TARGET open_grand POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         ${CMAKE_CURRENT_SOURCE_DIR}/src/manifest.ttl ${CMAKE_CURRENT_SOURCE_DIR}/src/open_grand.ttl
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/presets.ttl ${WIDGET} ${V}/src/audio/lune.bin ${V}/LICENSE ${V}/NOTICE.txt ${BUNDLE})
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/presets.ttl ${WIDGET} ${CMAKE_CURRENT_SOURCE_DIR}/src/lune.bin ${V}/LICENSE ${V}/NOTICE.txt ${BUNDLE})
 
 add_executable(parity ${V}/plugin/parity.cpp ${V}/plugin/reference.c)
 add_executable(bench ${V}/plugin/bench.cpp)
