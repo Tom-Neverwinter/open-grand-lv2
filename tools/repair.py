@@ -5,9 +5,13 @@ In the fitted piano a few keys do not match their neighbours. On some, the vibra
 that make up the fundamental cancel at the strike, so the note swells instead of being
 struck. DONOR replaces those with a healthy neighbour, moved to the right pitch. Then
 overtone balance and ringing time of every key in KEYS are brought to what the keys
-around it have. All other keys stay byte for byte the same, and loudness is kept.
+around it have, and loudness is kept.
 
-Needs numpy. Run it again after changing KEYS or DONOR.
+In the top octaves the fit steps from bright to dull every three keys. The keys in TREND
+are brought to a smooth curve through the keyboard instead. All other keys stay byte for
+byte the same.
+
+Needs numpy. Run it again after changing a list below.
 """
 import re
 from multiprocessing import get_context
@@ -17,6 +21,11 @@ import numpy as np
 root = Path(__file__).resolve().parents[1]
 KEYS = (49, 54, 57, 61, 62, 63, 77, 78, 79)
 DONOR = {49: 50, 54: 55, 57: 56, 61: 60, 63: 65, 78: 79}
+# A second round, on top of the first.
+LATER = (51, 52, 57)
+TREND = (82, 85, 87) + tuple(range(89, 105))
+DONOR2 = {51: 50, 52: 50, 57: 55, 87: 86, 101: 104, 102: 104, 103: 104}
+CHANGED = tuple(sorted({*KEYS, *LATER, *TREND}))
 
 raw = np.fromfile(root / "vendor/open_grand/src/audio/lune.bin", "f4")
 HEAD = 88 * 128
@@ -67,22 +76,57 @@ def loudness(m):
     return e
 
 
-def repaired(k, j):
+def exact(m):
+    """The same without bands: slower, but right for a pitch on the edge between two."""
+    f = m[:, 0]
+    w = np.sqrt((f / 38) ** 4 / (1 + (f / 38) ** 4)) * 10 ** (.2 * (f / 1500) ** 2 / (1 + (f / 1500) ** 2))
+    z = np.exp(np.outer(-m[:, 1] + 2j * np.pi * f, np.arange(.012, .28, .00013)))
+    return sum((np.abs((w * (m[:, c] - 1j * m[:, c + 1])) @ z) ** 2).mean() / 2 for c in (2, 4))
+
+
+def borrow(k, j, d, n, level, loud):
+    """Key d played at the pitch of key k. The knock of the case stays where it is."""
+    ratio = curve[k - 21, 0] / curve[d - 21, 0]
+    m = strike(d, j)
+    s = m[:, 0] > .6 * curve[d - 21, 0]
+    m[s, 0] *= ratio
+    m[s, 1] *= ratio ** .5
+    if len(m) > n:
+        m = m[np.argsort(-(m[:, 2:] ** 2).sum(1) * (1 / (m[:, 1] + 1) + .02))[:n]]
+    m[:, 2:] *= np.sqrt(level / loud(m))
+    return m
+
+
+def shares(m, k):
+    """Power of each partial in each window, in dB of the whole note."""
+    P = db(partials(m, k)[1])
+    return P - db((10 ** (P[0] / 10)).sum())
+
+
+def neighbours(k, j, avoid):
+    near = sorted((x for x in range(k - 5, k + 6) if x not in avoid and 21 <= x <= 108), key=lambda x: abs(x - k))[:6]
+    return np.median([shares(strike(x, j), x) for x in near], 0)
+
+
+def trend(k, j):
+    """A smooth curve through the keys on both sides, for each partial and window."""
+    x = np.array([i for i in range(k - 9, k + 10) if i <= 108])
+    y = np.array([shares(strike(i, j), i) for i in x])
+    out = np.full(y.shape[1:], -200.)
+    for i in range(3):
+        for p in range(8):
+            ok = y[:, i, p] > -90
+            if ok.sum() > 8:
+                w = np.exp(-.25 * ((x[ok] - k) / 4.5) ** 2)
+                out[i, p] = np.polyval(np.polyfit(x[ok] - k, y[ok, i, p], 1, w=w), 0)
+    return out
+
+
+def repaired(k, j, donor, wanted, loud):
     m = strike(k, j)
-    n, level = len(m), loudness(m)
-    if k in DONOR:
-        d = DONOR[k]
-        ratio = curve[k - 21, 0] / curve[d - 21, 0]
-        m = strike(d, j)
-        s = m[:, 0] > .6 * curve[d - 21, 0]
-        m[s, 0] *= ratio
-        m[s, 1] *= ratio ** .5
-        if len(m) > n:
-            m = m[np.argsort(-(m[:, 2:] ** 2).sum(1) * (1 / (m[:, 1] + 1) + .02))[:n]]
-        m[:, 2:] *= np.sqrt(level / loudness(m))
-    near = sorted((x for x in range(k - 5, k + 6) if x not in KEYS and 21 <= x <= 108), key=lambda x: abs(x - k))[:6]
-    wanted = [db(partials(strike(x, j), x)[1]) for x in near]
-    wanted = np.median([q - db((10 ** (q[0] / 10)).sum()) for q in wanted], 0)
+    n, level = len(m), loud(m)
+    if donor:
+        m = borrow(k, j, donor, n, level, loud)
     for turn in range(5):
         g, P = partials(m, k)
         now = db(P) - db(P[0].sum())
@@ -99,7 +143,7 @@ def repaired(k, j):
             step = wanted[0, p] - now[0, p]
             step = np.sign(step) * max(abs(step) - 1.5, 0)
             m[s, 2:] *= 10 ** (np.clip(step, -6, 6) * .6 / 20)
-    m[:, 2:] *= np.sqrt(level / loudness(m))
+    m[:, 2:] *= np.sqrt(level / loud(m))
     m = m[np.argsort(m[:, 1], kind="stable")]
     if len(m) < n:
         m = np.concatenate([m, np.tile([1000, 900, 0, 0, 0, 0], (n - len(m), 1))])
@@ -119,20 +163,25 @@ def patch(text, name, shape, digits, rows, spectrum):
 
 
 if __name__ == "__main__":
+    for keys, donors, avoid, loud in ((KEYS, DONOR, KEYS, loudness), (LATER + TREND, DONOR2, KEYS + LATER, exact)):
+        fixed = modes.copy()
+        for k in keys:
+            for j in range(5):
+                first, n = index[j, k - 21, :2]
+                wanted = trend(k, j) if k in TREND else neighbours(k, j, avoid)
+                fixed[first:first + n] = repaired(k, j, donors.get(k), wanted, loud)
+        modes = fixed
     out = raw.copy()
-    for k in KEYS:
-        for j in range(5):
-            first, n = index[j, k - 21, :2]
-            out[HEAD + 2200:].reshape(-1, 6)[first:first + n] = repaired(k, j)
+    out[HEAD + 2200:] = modes.ravel()
     out.tofile(root / "src/lune.bin")
 
     import spectrum  # reads the file just written
     with get_context("fork").Pool(4) as pool:
-        results = pool.map(spectrum.key, [(k - 21, limit) for limit in (144, 256, 512) for k in KEYS], 1)
+        results = pool.map(spectrum.key, [(k - 21, limit) for limit in (144, 256, 512) for k in CHANGED], 1)
     header = root / "src/envelope.h"
     text = header.read_text()
-    shares = [((tier, k - 21), results[tier * len(KEYS) + i][0]) for tier in range(3) for i, k in enumerate(KEYS)]
-    phases = [(k - 21, results[2 * len(KEYS) + i][1]) for i, k in enumerate(KEYS)]
-    text = patch(text, "envelope[3]", (3, 88, 5, spectrum.BANDS), 1, shares, spectrum)
+    tiers = [((tier, k - 21), results[tier * len(CHANGED) + i][0]) for tier in range(3) for i, k in enumerate(CHANGED)]
+    phases = [(k - 21, results[2 * len(CHANGED) + i][1]) for i, k in enumerate(CHANGED)]
+    text = patch(text, "envelope[3]", (3, 88, 5, spectrum.BANDS), 1, tiers, spectrum)
     text = patch(text, "agreement[88]", (88, 4, spectrum.BANDS), 2, phases, spectrum)
     header.write_text(text)

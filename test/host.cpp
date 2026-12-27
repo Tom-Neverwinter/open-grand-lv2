@@ -267,7 +267,7 @@ static int tests() {
     {
         // A struck note is loud at once. Unrepaired, F#5 and C#4 take 60 ms or more to build up.
         double worst = 0; int at = 0;
-        for (int key : {49, 54, 61, 62, 63, 77, 78, 79}) for (int v : {60, 100}) {
+        for (int key : {49, 51, 52, 54, 57, 61, 62, 63, 77, 78, 79, 87}) for (int v : {60, 100}) {
             Host h; h.c[ROOM] = 0; h.play({{0, 0x90, key, v}}, .3);
             double start = h.rms(.006, .022), most = 0;
             for (double t = 0; t < .2; t += .004) most = std::max(most, h.rms(t, t + .016));

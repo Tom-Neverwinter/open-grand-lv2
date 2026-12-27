@@ -129,7 +129,7 @@ To measure your own machine: `./build/host build/open-grand.lv2 time 128`
 - **Tuning:** the original piano sits near A4 = 442.4 Hz. This port plays at 440 Hz, so it is in tune with other instruments. The stretch tuning between keys is unchanged.
 - **Velocity:** upstream switches between five separately fitted hammer layers. This port shapes each strike so that its spectrum moves gradually from one layer to the next. At Full quality it also mixes both layers near a changeover. Eco and Balanced do not, so small steps remain there.
 - **Evenness:** at the same velocity, about 15 pairs of neighbouring keys in the fitted piano differ by more than 3 dB. This port corrects 80 % of each key's deviation by default.
-- **Repaired keys:** nine keys do not match their neighbours in the fitted piano. F#5, C#4, A3, F#3 and C#3 swell in instead of being struck, D4 and D#4 die away too fast, and F5 is dull next to a bright G5. `tools/repair.py` corrects these, A3 only partly so far, and leaves the other keys as fitted.
+- **Repaired keys:** some keys do not match their neighbours in the fitted piano. F#5, C#4, A3, F#3, C#3, D#3, E3 and D#6 swell in instead of being struck, D4 and D#4 die away too fast, and F5 is dull next to a bright G5. From F6 up, and on A#5 and C#6, the overtones step between dull and bright every few keys. `tools/repair.py` corrects these and leaves the other keys as fitted.
 - **Pedal:** upstream treats anything above half as fully down, and a damped note cannot be caught again. Here the dampers lift gradually between about CC64 = 32 and 83, and lifting them frees notes that are still sounding.
 - **Repeated notes:** upstream fades out the old note. Here the last strike keeps ringing, somewhat reduced, under the new one.
 - **Sympathetic strings:** four partials per string instead of one, and a stronger exchange by default.
@@ -160,7 +160,7 @@ mkdir -p demo
 
 The code is under the [MIT licence](LICENSE), like Open Grand itself.
 
-The fitted parameters, in `lune.bin` and the room geometry, are adapted by Open Grand, and for nine keys changed here, from two sources under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/):
+The fitted parameters, in `lune.bin` and the room geometry, are adapted by Open Grand, and for the repaired keys changed here, from two sources under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/):
 
 - [The bitKlavier Grand](https://bitklavier.com/the-bitklavier-grand/), Princeton University: piano calibration
 - [Open Database of Spatial Room Impulse Responses](https://doi.org/10.5281/zenodo.4116247), Detmold University of Music: concert hall
