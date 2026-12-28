@@ -344,6 +344,12 @@ body { transition: background-color .4s; }
 #stage .lever { position: absolute; z-index: 2; } #stage .lever b { display: none; } #stage .lever .dial { width: 100%; height: 100%; border-radius: 50%; }
 #stage .lever .dial::before { content: ''; position: absolute; left: calc(30% + 26% * var(--at)); top: 41%; width: 1.5cqw; height: 1.5cqw; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3a8, #f2c411 60%); box-shadow: 0 2px 4px #000a; }
 
+/* The computer keys that play the notes, as keycaps so that nobody takes them for note names. Off until asked for, and never on phones. */
+.key span { display: none; }
+.letters .key span:not(:empty) { display: block; width: fit-content; min-width: 15px; margin: 0 auto; padding: 0 2px; box-sizing: border-box; border: 1px solid #8a8d92; border-bottom-width: 3px; border-radius: 4px; background: #f6f6f4 !important; color: #1c1d20 !important; font: 700 11px/14px system-ui, sans-serif !important; text-shadow: none !important; z-index: 5; }
+.letters .black span:not(:empty) { left: -4px; right: -4px; }
+@media (hover: none) and (pointer: coarse) { #letters, .letters .key span:not(:empty) { display: none; } }
+
 </style>
 </head>
 <body>
@@ -407,11 +413,12 @@ body { transition: background-color .4s; }
     <button id="down" aria-label="One octave lower">Octave −</button>
     <button id="up" aria-label="One octave higher">Octave +</button>
     <button id="pedal" aria-pressed="false">Sustain pedal</button>
+    <button id="letters" aria-pressed="false">Show computer keys</button>
     <label id="vibrato" hidden>Vibrato <input type="range" min="0" max="127" value="0"></label>
     <span id="clavinet" hidden><label>Pickups <select><option value="0">Both</option><option value="1">Centre</option><option value="2">Bridge</option><option value="3">Out of phase</option></select></label>
       <label><input type="checkbox" value="8" checked> Brilliant</label> <label><input type="checkbox" value="4" checked> Treble</label>
       <label><input type="checkbox" value="2" checked> Medium</label> <label><input type="checkbox" value="1" checked> Soft</label></span>
-    <p id="hint">Click the keys, lower down for louder, and drag to slide. Or use the letters marked on them, with the space bar as the pedal.</p>
+    <p id="hint">Click the keys, lower down for louder, and drag to slide. You can also play on your computer keyboard: “Show computer keys” shows which keys to press. The space bar is the pedal.</p>
   </div>
 </section>
 <details id="more"><summary>Sound controls</summary><div id="controls"></div></details>
@@ -1218,7 +1225,7 @@ function choose(value, room = 100, width = 100) {
   keys = conn ? consoleKeys : pianoKeys;
   if (!conn) for (const cc of [66, 67]) send({midi: [0xb0, cc, 0]});
   pedalLamp();
-  $('hint').textContent = conn ? ABOUT[value] + 'Click the tabs to choose sounds, and the keys to play. Letters play the upper manual. MIDI channel 1 is the upper manual, 2 the lower, 3 the pedals.' : (HEARD[value] ?? '') + HINT;
+  $('hint').textContent = conn ? ABOUT[value] + 'Click the tabs to choose sounds, and the keys to play. Your computer keyboard plays the upper manual: “Show computer keys” shows which keys to press. MIDI channel 1 is the upper manual, 2 the lower, 3 the pedals.' : (HEARD[value] ?? '') + HINT;
   if (conn) { stops[RHYTHM] = 0; sendStops(); }
   if (!conn) base = 60;
   octave(0);
@@ -1540,6 +1547,7 @@ function octave(by) {
   show($('solo'), base);
   show($('accompaniment'), LOWER + Math.max(48, base - 12));
 }
+$('letters').onclick = () => $('letters').setAttribute('aria-pressed', document.documentElement.classList.toggle('letters'));
 $('down').onclick = () => octave(-12);
 $('up').onclick = () => octave(12);
 addEventListener('keydown', event => {
