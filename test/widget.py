@@ -31,15 +31,20 @@ from pathlib import Path
 proc.controllers_dict['instrument'].value=3; w.refresh_gui(); assert w.conn and len(sent)==len(w.stops)
 page=Path('web/index.html').read_text(encoding='utf-8'); org=Path('src/organ.h').read_text(encoding='utf-8')
 ccs=[int(x) for x in re.findall(r'\d+',org.split('tabs[TABS] = {')[1].split('}')[0])]
-assert set(ccs)==set(w.stops)-{3,9,82}; assert set(m.REGISTRATIONS['Theatre'])=={ccs[i] for i in (1,2,7,11,12,15,16,28,29,31)}
+assert set(ccs)==set(w.stops)-{3,9,82}; assert '83' in page; assert set(m.REGISTRATIONS['Theatre'])=={ccs[i] for i in (1,2,7,11,12,15,16,28,29,31)}
 for n,v in m.REGISTRATIONS.items(): assert re.search("'"+n+"': \\["+', '.join(map(str,v))+"\\]",page),n
 def tap(action_cc,val=None):
     sent.clear(); w.press(action_cc,val); return list(sent)
 assert tap(90)==[(0,90,127)] and tap(90)==[(0,90,0)] and tap(3,7)==[(0,3,7)] and tap(3,7)==[(0,3,0)] and tap(9,4)==[(0,9,51)]
-assert len(tap('registration','Cancel'))==44 and not any(w.stops[c] for c in m.REGISTERED)
+assert len(tap('registration','Cancel'))==45 and not any(w.stops[c] for c in m.REGISTERED)
 for i,a in enumerate(w.spots):  # the middle of each spot reaches that spot
     x,y=(a[0]+a[2])/2,(a[1]+a[3])/2; hit=next(s for s in w.spots if s[0]<=x<s[2] and s[1]<=y<s[3]); assert hit is a,i
     assert 0<=a[0]<a[2]<=594 and a[3]<=440
+def shown(): return {t[0] for a in m.ARCS for g in a for t in g if t[0] in w.lamps}
+assert not m.CHIME in shown() and len(shown())==36
+for old in (42,43):
+    proc.controllers_dict['instrument'].value=old; w.refresh_gui(); assert shown()&set(m.ONLY_553)==set() and m.CHIME in shown() and len(shown())==30
+w.press(3,7); proc.controllers_dict['instrument'].value=0; w.refresh_gui(); assert w.stops[3]==0; proc.controllers_dict['instrument'].value=43; w.refresh_gui()
 w.show_memory(); w.on_press(N(x=5,y=5)); assert not w.widget_canvas.find_withtag('memory')
 proc.controllers_dict['instrument'].value=0; w.refresh_gui(); assert not w.conn and not w.widget_canvas.find_withtag('conn')
 print('piano screen ok on both versions')

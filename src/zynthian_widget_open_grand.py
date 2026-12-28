@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# Open Grand LV2: Zynthian widget. Shows the strings, keys and pedals of the piano, or the console of the Conn.
+# Open Grand LV2: Zynthian widget. Shows the strings, keys and pedals of the piano, or the console of a Conn.
 #
 # The plugin packs its state into whole numbers (see updateDisplay() in open_grand.cpp):
 #   strings_1..22  four strings each, 6 bits per string: level 0-31 (2 dB steps), then 32 if struck
@@ -35,8 +35,9 @@ ACCENT = "#e3b25c"
 DIM_TEXT = "#a4adb8"
 TAB = "#1a1e24"
 
-# The Conn Trinidad 553, as on the browser page (web/index.html): controller, colour, lettering
-CONN = 3  # value of the instrument control
+# The Conns, as on the browser page (web/index.html): controller, colour, lettering
+CONNS = CONN, CONN_552, CONN_544 = 3, 42, 43  # values of the instrument control
+CHIME, ONLY_553 = 83, (21, 31, 102, 110, 113, 117, 118)  # tabs only on the older two, and only on the 553
 RED, MAROON, AMBER, CREAM, BLACK_TAB = "#a5122c", "#6b1020", "#c98320", "#e8e0c8", "#26262a"
 INK, LAMP, LIT = "#2a2118", "#ff9a3c", "#ffd28a"
 SMALL_FONT = "DejaVu Sans Condensed"  # Zynthian's own font is too wide for the stop tabs
@@ -48,9 +49,9 @@ ARCS = (
     (((90, RED, "Brass\nTrpt\n8"), (102, RED, "Clar\n8"), (103, CREAM, "Horn\nDiap\n8"), (104, AMBER, "Viole\n8"), (105, AMBER, "Soft\nstr\n8"),
       (106, RED, "Vox\n8"), (107, BLACK_TAB, "Solo\nsolo\n16"), (108, BLACK_TAB, "Uni\noff"), (109, BLACK_TAB, "Solo\nsolo\n4"), (110, MAROON, "Kin\n8")),
      ((111, CREAM, "Tibia\n16"), (112, CREAM, "Tibia\n8"), (113, CREAM, "Tibia\n5⅓"), (114, CREAM, "Tibia\n4"), (115, CREAM, "Naz\n2⅔"),
-      (116, CREAM, "Tibia\n2"), (117, CREAM, "Tibia\n1⅗"), (118, CREAM, "Tibia\n1"))),
+      (116, CREAM, "Tibia\n2"), (117, CREAM, "Tibia\n1⅗"), (118, CREAM, "Tibia\n1"), (CHIME, CREAM, "Chm\nharm"))),
 )
-TREMOLOS = (23, 85, 86, 87, 89)  # red lettering
+TREMOLOS = (23, CHIME, 85, 86, 87, 89)  # red lettering
 RHYTHM, TEMPO, MODIFIER = 3, 9, 82
 # Buttons: controller, the value it sets, lettering. A value of None switches between on and off.
 ROWS = (
@@ -71,6 +72,16 @@ REGISTRATIONS = {
     "Cancel": (),
 }
 REGISTERED = [tab[0] for arc in ARCS for group in arc for tab in group] + list(range(70, 78))
+
+
+def shared_stops(processor):
+    """The tabs of a Conn as they stand, kept with its processor for the screen and the hardware controls"""
+    if not hasattr(processor, "open_grand_stops"):
+        stops = {cc: 0 for cc in REGISTERED + [78, 79, 80, 81, RHYTHM, MODIFIER]}
+        stops[TEMPO] = 47
+        stops.update({cc: 127 for cc in REGISTRATIONS["Theatre"]})
+        processor.open_grand_stops = stops
+    return processor.open_grand_stops
 
 
 def blend(a, b, t):
@@ -122,11 +133,9 @@ class zynthian_widget_open_grand(zynthian_widget_base.zynthian_widget_base):
         self.values = [c.create_text(0, 0, anchor='w', fill=DIM_TEXT, state='hidden') for _ in range(4)]
         self.piano_items = self.strings + self.glows + self.pedal_boxes + self.pedal_fills + self.pedal_names + [self.felt]
 
-        self.conn = False
-        # shortcut: does not follow stops switched from a MIDI controller, needs output ports from the plugin
-        self.stops = {cc: 0 for cc in REGISTERED + [78, 79, 80, 81, RHYTHM, MODIFIER]}
-        self.stops[TEMPO] = 47
-        self.stops.update({cc: 127 for cc in REGISTRATIONS["Theatre"]})
+        self.conn = None  # which Conn, if any
+        # shortcut: follows only controllers with a driver that uses shared_stops(), others need output ports from the plugin
+        self.stops, self.lit = {}, {}
         self.stops_sent = False
         self.spots = []  # what can be touched: x0, y0, x1, y1, action
         c.bind('<ButtonPress-1>', self.on_press)
@@ -234,7 +243,9 @@ class zynthian_widget_open_grand(zynthian_widget_base.zynthian_widget_base):
         radius = (half * half + bend * bend) / (2 * bend)
         widest = math.asin(half / radius)
         font = (SMALL_FONT, -max(8, int(w / 60)))
+        missing = (CHIME,) if self.conn == CONN else ONLY_553
         for row, groups in enumerate(ARCS):
+            groups = [[tab for tab in group if tab[0] not in missing] for group in groups]
             slots = sum(len(group) for group in groups) + 0.5 * (len(groups) - 1)
             tab_w = 2 * half / slots * 0.92
             slot = 0.5
@@ -319,14 +330,23 @@ class zynthian_widget_open_grand(zynthian_widget_base.zynthian_widget_base):
         if not self.ready or self.processor is None:
             return
         instrument = self.processor.controllers_dict.get("instrument")
-        conn = instrument is not None and int(instrument.value) == CONN
+        conn = int(instrument.value) if instrument is not None else None
+        if conn not in CONNS:
+            conn = None
+        self.stops = shared_stops(self.processor)
         if conn != self.conn:
+            if self.conn and self.stops[RHYTHM]:  # the plugin stops it when the instrument changes
+                self.stops[RHYTHM] = 0
             self.conn = conn
             self.layout()
         if conn and not self.stops_sent:  # so the organ sounds as the tabs show
             self.stops_sent = True
             for cc in self.stops:
                 self.send(cc)
+        if conn and self.lit != self.stops:  # changed from the hardware
+            for cc in self.stops:
+                if self.lit.get(cc) != self.stops[cc]:
+                    self.light(cc)
         c = self.widget_canvas
         for port, symbol in enumerate(STRINGS):
             bits = self.port(symbol)
@@ -404,6 +424,7 @@ class zynthian_widget_open_grand(zynthian_widget_base.zynthian_widget_base):
         lib_zyncore.ui_send_ccontrol_change(self.processor.midi_chan or 0, cc, self.stops[cc])
 
     def light(self, cc):
+        self.lit[cc] = self.stops[cc]
         for item, value, off, on in self.lamps.get(cc, ()):
             lit = cc != TEMPO and (self.stops[cc] > 63 if value is None else self.stops[cc] == value)
             self.widget_canvas.itemconfigure(item, fill=on if lit else off)

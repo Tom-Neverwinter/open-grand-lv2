@@ -309,7 +309,10 @@ static int tests() {
         check(h.rms(1.8, 2) < 1e-6, "keyboards: silent after release", kind, h.rms(1.8, 2));
         Host held; held.c[INSTRUMENT] = kind;
         held.play({{0, 0xb0, 64, 127}, {0, 0x90, 60, 90}, {24000, 0x80, 60, 0}}, 2);
-        check(held.rms(1.8, 2) > 1e-4, "keyboards: pedal sustains", kind, held.rms(1.8, 2));
+        // Some voices fade fast even while held, so compare with a key held down and with one let go.
+        Host down; down.c[INSTRUMENT] = kind;
+        down.play({{0, 0x90, 60, 90}}, 2);
+        check(std::fabs(db(held.rms(1.2, 1.4), down.rms(1.2, 1.4))) < .01 && held.rms(1.2, 1.4) > 10 * h.rms(1.2, 1.4), "keyboards: pedal sustains", kind, db(held.rms(1.2, 1.4), h.rms(1.2, 1.4)));
         std::vector<Ev> ev;
         for (int i = 0; i < 40; i++) ev.push_back({i * 1777L, i % 3 == 2 ? 0x80 : 0x90, 30 + (i / 3 * 7) % 60, 90});
         Host a, b; a.c[INSTRUMENT] = b.c[INSTRUMENT] = kind; a.play(ev, 2, 128); b.play(ev, 2, 1024);
@@ -323,6 +326,45 @@ static int tests() {
         check(h.rms(0, .2) == 0 && !h.held(48), "keyboards: changing instrument stops the notes", kind);
         h.play({{0, 0x90, 60, 100}}, 1);
         check(h.l == grand.l && h.r == grand.r, "keyboards: the grand is unchanged afterwards", kind);
+    }
+    {   // the panel of the PSRs
+        auto psr = [](std::vector<Ev> ev, double seconds = 1, int block = 128) { Host h; h.c[INSTRUMENT] = 1; h.play({}, .01); h.play(ev, seconds, block); return h; };
+        for (int voice = 1; voice <= 32; voice++) {
+            Host h = psr({{0, 0xb0, 52, voice}, {0, 0x90, 60, 90}, {24000, 0x80, 60, 0}}, 2);
+            check(h.rms(.02, .2) > .004 && h.rms(.02, .2) < .1 && h.rms(1.8, 2) < 1e-6, "psr: voice sounds and ends", voice, h.rms(.02, .2));
+        }
+        Host plain = psr({{0, 0xb0, 52, 10}, {0, 0x90, 60, 90}});
+        for (int cc = 56; cc <= 60; cc++) {
+            Host off = psr({{0, 0xb0, 52, 10}, {0, 0xb0, cc, 5}, {0, 0x90, 60, 90}}), on = psr({{0, 0xb0, 52, 10}, {0, 0xb0, 61, 1}, {0, 0xb0, cc, 5}, {0, 0x90, 60, 90}});
+            check(off.l == plain.l && on.l != plain.l, "psr: synthesizer slider works, and only when it is on", cc);
+        }
+        auto after = [&](int sustain) { return psr({{0, 0xb0, 55, sustain}, {0, 0x90, 60, 90}, {24000, 0x80, 60, 0}}, 1.2).rms(.9, 1); };
+        check(after(0) < after(1) && after(1) < after(2), "psr: sustain 1 is short, 2 is long", after(1), after(2));
+        for (int choice = 1; choice <= 8; choice++) {
+            Host bass = psr({{0, 0xb0, 53, choice}, {0, 0x9d, 40, 100}, {24000, 0x8d, 40, 0}}, 2), chord = psr({{0, 0xb0, 54, choice}, {0, 0x9e, 60, 100}, {24000, 0x8e, 60, 0}}, 2);
+            check(bass.rms(.02, .3) > .005 && chord.rms(.02, .3) > .004 && bass.rms(1.8, 2) < 1e-6 && chord.rms(1.8, 2) < 1e-6, "psr: bass and chord voices", bass.rms(.02, .3), chord.rms(.02, .3));
+        }
+        check(!psr({{0, 0x9d, 40, 100}}, .2).held(40), "psr: the accompaniment is not shown as played keys", 0);
+        for (int key = 70; key <= 94; key++) { Host h = psr({{0, 0x9f, key, 110}}, 7); check(h.rms(0, .03) > .003 && h.rms(6.8, 7) < 1e-5, "psr: drum sounds and ends", key, h.rms(0, .03)); }
+        std::vector<Ev> band;
+        for (long i = 0; i < 24; i++) { band.push_back({i * 3001, 0x9f, 70 + int(i * 7 % 25), 110}); band.push_back({i * 3001, i % 2 ? 0x8d : 0x9d, 40, 100}); band.push_back({i * 3001, i % 3 ? 0x9e : 0x8e, 60 + int(i % 5), 80}); }
+        Host a = psr(band, 2), b = psr(band, 2, 1024);
+        double worst = 0, peak = 0;
+        for (size_t i = 0; i < a.l.size(); i++) { worst = std::max<double>(worst, std::fabs(a.l[i] - b.l[i])); peak = std::max<double>(peak, std::fabs(a.l[i])); }
+        check(worst < 1e-3 && peak < 1, "psr: the band is the same at block 128 and 1024, and does not clip", worst, peak);
+    }
+    {
+        Host h; h.c[INSTRUMENT] = 45;
+        h.play({{0, 0x90, 84, 90}, {2400, 0x80, 84, 0}}, 4);
+        check(h.rms(0, .1) > .01 && h.rms(.4, .5) > .1 * h.rms(0, .1) && h.rms(3.8, 4) < .001, "kids' xylophone: rings after the stroke, then ends", h.rms(0, .1), h.rms(.4, .5));
+    }
+    for (double hz : {44100., 48000., 96000.}) {
+        Host h(hz), high(hz), beat(hz); h.c[INSTRUMENT] = high.c[INSTRUMENT] = beat.c[INSTRUMENT] = 44;
+        h.play({{0, 0x90, 60, 90}}, 1); high.play({{0, 0x90, 72, 90}}, 1);  // both held, and 60 cycles long
+        check(h.rms(.3, .32) > .005 && h.rms(.36, 1) < 1e-5, "toy guitar: a held key stops after 60 cycles", h.rms(.3, .32), h.rms(.36, 1));
+        check(high.rms(.13, .16) > .005 && high.rms(.2, 1) < 1e-5, "toy guitar: an octave up, in half the time", high.rms(.13, .16), high.rms(.2, 1));
+        beat.play({{0, 0x90, 36, 90}, {0, 0x90, 38, 90}, {0, 0x90, 42, 90}}, 1);
+        check(beat.rms(0, .05) > .01 && beat.rms(.8, 1) < 1e-5, "toy guitar: drums", beat.rms(0, .05), beat.rms(.8, 1));
     }
     {
         auto organ = [](std::vector<Ev> ev, double seconds, int block = 128) {
@@ -362,6 +404,56 @@ static int tests() {
         for (auto& m : manuals) for (int cc : m.ccs) for (int channel = 0; channel < 3; channel++)
             wrong += (with({cc}, {{0, 0x90 | channel, 48, 100}}, .4).rms(0, .4) > 1.5e-4) != (channel == m.channel);
         check(!wrong, "organ: each stop plays on its own manual", wrong);
+        // The wheels: bend 2 semitones at most, tremolo without a change of pitch, and nothing at all when at rest
+        for (int kind : {0, 1, 3, 10, 13, 42}) {
+            auto turned = [&](std::vector<Ev> wheel, double seconds, int block) {
+                Host x; x.c[ROOM] = 0; x.c[INSTRUMENT] = kind; x.play({}, .1, block);
+                if (kind == 3 || kind == 42) { auto ev = tabs({112}); x.play(ev, .1, block); }
+                x.l.clear(); x.r.clear();
+                wheel.push_back({0, 0x90, 69, 100}); x.play(wheel, seconds, block); return x;
+            };
+            const auto rest = turned({}, 1, 128), centre = turned({{0, 0xe0, 0, 64}, {0, 0xb0, 1, 0}}, 1, 128);
+            check(rest.l == centre.l && rest.r == centre.r, "wheels: at rest they change nothing", kind);
+            const double up = cents(turned({{0, 0xe0, 127, 127}}, 1.2, 128), 440 * std::pow(2, 2 / 12.)), down = cents(turned({{0, 0xe0, 0, 0}}, 1.2, 128), 440 * std::pow(2, -2 / 12.));
+            check(std::fabs(up - cents(rest, 440)) <= 5 && std::fabs(down - cents(rest, 440)) <= 5, "wheels: pitch bends two semitones (up, down)", up, down);
+            const auto a = turned({{0, 0xe0, 0, 100}, {0, 0xb0, 1, 90}}, .5, 128), b = turned({{0, 0xe0, 0, 100}, {0, 0xb0, 1, 90}}, .5, 37);
+            double off = 0, size = 0;
+            for (size_t i = 0; i < std::min(a.l.size(), b.l.size()); i++) off = std::max(off, double(std::fabs(a.l[i] - b.l[i]))), size = std::max(size, double(std::fabs(a.l[i])));
+            check(off < .02 * size, "wheels: the same in blocks of any size", kind, off / size);
+            const auto mod = turned({{0, 0xb0, 1, 127}}, 1, 128);
+            check(std::fabs(cents(mod, 440) - cents(rest, 440)) <= 5 || kind == 3 || kind == 42, "wheels: modulation keeps the pitch", kind, cents(mod, 440));
+            if (kind == 3 || kind == 42) {
+                Host x; x.c[ROOM] = 0; x.c[INSTRUMENT] = kind; x.play({}, .1); auto ev = tabs({112}); x.play(ev, .1);
+                x.l.clear(); x.r.clear(); x.play({{0, 0xb0, 87, 127}, {0, 0x90, 69, 100}}, 1);  // both start turning with the note
+                double most = 0; for (size_t i = 0; i < std::min(x.l.size(), mod.l.size()); i++) most = std::max(most, double(std::fabs(x.l[i] - mod.l[i])));
+                check(most < .1 * size && !(mod.l == rest.l), "wheels: modulation turns the Leslie like its fast tab", kind, most / size);
+            } else {
+                double least = 9, greatest = 0;  // loudness against the note without it, over one swing
+                for (double t = .3; t < .7; t += .01) { const double r = mod.rms(t, t + .01) / rest.rms(t, t + .01); least = std::min(least, r); greatest = std::max(greatest, r); }
+                check(least < .5 && greatest > .95 && greatest < 1.05, "wheels: modulation pulses the loudness (least, most)", least, greatest);
+            }
+        }
+        // The 552 and 544, against the manual's keying chart (Fig. 2, p. 5) and tabs (Figs. 20-33)
+        for (int model : {42, 43}) {
+            auto old = [&](std::vector<int> ccs, std::vector<Ev> notes, double seconds) {
+                auto ev = tabs(ccs);
+                ev.insert(ev.begin(), {0, 0xb0, 83, 0});
+                ev.insert(ev.end(), notes.begin(), notes.end());
+                Host x; x.c[ROOM] = 0; x.c[INSTRUMENT] = model; x.play({}, .1); x.play(ev, seconds); return x;
+            };
+            wrong = 0;
+            for (auto& m : manuals) for (int cc : m.ccs) {
+                const bool missing = cc == 21 || cc == 31 || cc == 102 || cc == 110 || cc == 113 || cc == 117 || cc == 118;
+                wrong += (old({cc}, {{0, 0x90 | m.channel, 60, 100}}, .4).rms(0, .4) > 1.5e-4) == missing;
+            }
+            check(!wrong, "organ: the older Conns have their own tabs only", model, wrong);
+            const auto now = with({112, 90}, {{0, 0x90, 60, 100}}, 1), then = old({112, 90}, {{0, 0x90, 60, 100}}, 1);
+            check(now.l == then.l && now.r == then.r, "organ: shared tabs sound the same on each Conn", model);
+            check(old({111}, {{0, 0x90, 52, 100}}, .5).rms(0, .5) < 1e-6 && old({111}, {{0, 0x90, 53, 100}}, .5).rms(0, .5) > 1e-4, "organ: nothing below the lowest generator", model);
+            check(std::fabs(cents(old({83}, {{0, 0x90, 65, 100}}, 1.1), 440)) <= 3, "organ: chime harmonic sounds four semitones up", model);
+            check(old({83, 112}, {on, off}, 2).rms(1.5, 2) > 1.2 * old({81, 112}, {on, off}, 2).rms(1.5, 2), "organ: the chime has the longest sustain", model);
+        }
+        check(with({83}, {on}, .5).rms(0, .5) < 1e-6, "organ: the 553 has no chime harmonic");
         // Conn 544/552 Type 1 p. 23B, selected pulse rows relative to
         // Trumpet C5. This checks level, not timbre. See docs/conn-audit.md.
         struct { int channel, cc, key; double level; } chart[] = {{0, 90, 60, -3}, {0, 90, 84, -1}, {0, 103, 60, -1}, {0, 103, 84, -11}, {0, 104, 72, -8}, {0, 105, 72, -13},
@@ -447,6 +539,40 @@ static int tests() {
         check(db(harmonic(10, 0, 8), harmonic(1, 0, 8)) > 12 + db(harmonic(10, 0, 1), harmonic(1, 0, 1)), "clavinet: Brilliant is brighter than Soft");
         check(harmonic(1, 0, 0) < 1e-9, "clavinet: silent with no tone switch");
     }
+    {
+        // The CP-80's panel, against the test levels in Yamaha's service manual, and its tremolo.
+        auto part = [](std::vector<Ev> knobs, int key, bool late = false) {  // level of the lowest partial
+            Host h; h.c[ROOM] = 0; h.c[INSTRUMENT] = 41;
+            std::vector<Ev> ev = knobs;
+            if (late) { for (Ev& e : ev) e.at = 9600; ev.insert(ev.begin(), {0, 0x90, key, 100}); } else ev.push_back({0, 0x90, key, 100});
+            h.play(ev, 1.2);
+            double a = 0, b = 0, best = 0;
+            for (double bend = .985; bend < 1.03; bend += .001) {
+                a = b = 0;
+                const double turn = 2 * M_PI * bend * 440 * std::pow(2, (key - 69) / 12.) / 48000;
+                for (int i = 24000; i < 48000; i++) { const double v = h.l[i] * (1 - std::cos(2 * M_PI * (i - 24000) / 24000.)); a += v * std::cos(i * turn); b += v * std::sin(i * turn); }
+                best = std::max(best, std::hypot(a, b));
+            }
+            return best;
+        };
+        const Ev full{0, 0xb0, 40, 127}, none{0, 0xb0, 40, 0}, mid{0, 0xb0, 41, 127}, high{0, 0xb0, 42, 127};
+        check(std::fabs(db(part({full, mid, high}, 31), part({none, mid, high}, 31)) - 16) < 3, "cp-80: Bass moves 50 Hz by about 17 dB", db(part({full, mid, high}, 31), part({none, mid, high}, 31)));
+        check(std::fabs(db(part({}, 107), part({{0, 0xb0, 43, 0}}, 107)) - 14.5) < 4, "cp-80: Brilliance at Low takes about 12 dB off the top", db(part({}, 107), part({{0, 0xb0, 43, 0}}, 107)));
+        check(std::fabs(db(part({full}, 31, true), part({full}, 31))) < .5, "cp-80: a knob also moves a note that sounds", db(part({full}, 31, true), part({full}, 31)));
+        auto sway = [](int on, bool right) {
+            Host h; h.c[ROOM] = 0; h.c[INSTRUMENT] = 41; h.play({{0, 0xb0, 44, on}, {0, 0xb0, 45, 127}, {0, 0xb0, 46, 0}, {0, 0x90, 60, 100}}, 1.4);
+            double l = 0, r = 0;  // .8 Hz: the left is louder in the first half, .1 to .5 s
+            for (int i = 4800; i < 24000; i++) l += h.l[i] * h.l[i], r += h.r[i] * h.r[i];
+            double l2 = 0, r2 = 0;
+            for (int i = 36000; i < 55200; i++) l2 += h.l[i] * h.l[i], r2 += h.r[i] * h.r[i];
+            return right ? db(std::sqrt(l2), std::sqrt(r2)) : db(std::sqrt(l), std::sqrt(r));
+        };
+        check(sway(127, false) - sway(127, true) > 6 && std::fabs(sway(0, false) - sway(0, true)) < 1, "cp-80: the tremolo swings from side to side (dB)", sway(127, false), sway(127, true));
+        auto rhodes = [](int boost, int key) { Host h; h.c[ROOM] = 0; h.c[INSTRUMENT] = 10; h.play({{0, 0xb0, 40, boost}, {0, 0x90, key, 60}}, .6); return h.rms(.2, .6); };
+        Host plain; plain.c[ROOM] = 0; plain.c[INSTRUMENT] = 10; plain.play({{0, 0x90, 40, 60}}, .6);
+        check(std::fabs(db(rhodes(127, 40), plain.rms(.2, .6))) < .01, "rhodes: starts with Bass Boost fully right");
+        check(db(rhodes(0, 28), rhodes(127, 28)) < -8 && db(rhodes(0, 96), rhodes(127, 96)) > -1.5, "rhodes: Bass Boost to the left thins the bass only (dB)", db(rhodes(0, 28), rhodes(127, 28)), db(rhodes(0, 96), rhodes(127, 96)));
+    }
     for (int kind = 13; kind <= 41; kind++) {
         if (kind == 18) kind = 26;
         // Which ones have no dampers, so that they ring on when the key is released.
@@ -485,6 +611,17 @@ static int tests() {
         check(h.rms(0, .2) == 0, "resonators: changing instrument stops the notes", kind);
         h.play({{0, 0x90, 60, 100}}, 1);
         check(h.l == grand.l && h.r == grand.r, "resonators: the grand is unchanged afterwards", kind);
+    }
+    {
+        // A struck note is loud at once. Unrepaired, F#5 and C#4 take 60 ms or more to build up.
+        double worst = 0; int at = 0;
+        for (int key : {49, 51, 52, 54, 57, 61, 62, 63, 77, 78, 79, 87}) for (int v : {60, 100}) {
+            Host h; h.c[ROOM] = 0; h.play({{0, 0x90, key, v}}, .3);
+            double start = h.rms(.006, .022), most = 0;
+            for (double t = 0; t < .2; t += .004) most = std::max(most, h.rms(t, t + .016));
+            if (db(most, start) > worst) worst = db(most, start), at = key;
+        }
+        check(worst < 2.5, "repaired keys do not swell in (key, dB)", at, worst);
     }
     for (double hz : {44100., 96000.}) {
         Host h(hz); h.c[ROOM] = 0; h.play({{0, 0x90, 69, 90}}, 1.1);

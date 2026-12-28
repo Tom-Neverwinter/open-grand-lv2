@@ -17,6 +17,13 @@ LV2=/zynthian/zynthian-plugins/lv2
 BUNDLE=$LV2/open-grand.lv2
 BACKUP=/root/open-grand-backup
 SCREENS=/zynthian/zynthian-ui/zyngine/zynthian_engine_jalv.py  # its list of screens for plugins
+DRIVERS=/zynthian/zynthian-ui/zyngine/ctrldev  # for keyboards with sliders and pads
+DRIVER=zynthian_ctrldev_oxygen_pro_mini.py
+# Zynthian Vangelis and newer have places for additions, which its updates leave alone
+MANAGER=/zynthian/zynthian-ui/zyngine/zynthian_ctrldev_manager.py
+MY_DRIVERS=/zynthian/zynthian-my-data/ctrldev
+MY_SCREENS=/zynthian/zynthian-ui/zyngui/widgets_user
+SCREEN=zynthian_widget_open_grand.py
 
 fail() { echo "Error: $*" >&2; exit 1; }
 
@@ -79,6 +86,23 @@ install() {
         echo "Kept the previous version in $BACKUP"
     fi
     mv "$LV2/.open-grand.new" "$BUNDLE"
+    if grep -qs ctrldev_user "$MANAGER"; then
+        mkdir -p "$MY_DRIVERS"
+        ln -sfn "$BUNDLE/$DRIVER" "$MY_DRIVERS/$DRIVER"
+        if [ -L "$DRIVERS/$DRIVER" ]; then rm "$DRIVERS/$DRIVER"; fi
+        # Up to 2612 it only looks in ctrldev_user. A Zynthian update deletes a link there, but not a folder
+        if ! grep -q setup_user_package "$MANAGER"; then
+            if [ -L "${DRIVERS}_user" ]; then rm "${DRIVERS}_user"; fi
+            mkdir -p "${DRIVERS}_user"
+            ln -sfn "$BUNDLE/$DRIVER" "${DRIVERS}_user/$DRIVER"
+        fi
+    elif [ -d "$DRIVERS" ]; then
+        ln -sfn "$BUNDLE/$DRIVER" "$DRIVERS/$DRIVER"
+    fi
+    if grep -qs widgets_user "$SCREENS"; then
+        mkdir -p "$MY_SCREENS"
+        ln -sfn "$BUNDLE/$SCREEN" "$MY_SCREENS/$SCREEN"
+    fi
 
     echo "Registering it with Zynthian..."
     registry "
@@ -109,7 +133,8 @@ z.generate_plugin_presets_cache(uri)" "$work/new" || fail "could not register th
 # Newer versions find the piano's screen by themselves. Older ones have a fixed list, which gets a line.
 # A Zynthian update undoes that, so it must be switched on again afterwards.
 screen() {
-    local list="    plugins_custom_gui = {" file=$BUNDLE/zynthian_widget_open_grand.py
+    local list="    plugins_custom_gui = {" file=$BUNDLE/$SCREEN
+    if grep -qs widgets_user "$SCREENS"; then fail "this version of Zynthian shows the screen by itself"; fi
     grep -qF "$list" "$SCREENS" || fail "this version of Zynthian has no such list. It may show the screen by itself"
     sed -i "\\#^ *'$URI': #d" "$SCREENS"
     case "$1" in
@@ -130,6 +155,8 @@ uninstall() {
 if z.engines.pop(key, None):
     z.save_engines()" || fail "could not unregister the plugin"
     rm -rf "$BUNDLE" /zynthian/config/jalv/presets_Open_Grand.json
+    rm -f "$MY_DRIVERS/$DRIVER" "${DRIVERS}_user/$DRIVER" "$MY_SCREENS/$SCREEN"
+    if [ -L "$DRIVERS/$DRIVER" ]; then rm "$DRIVERS/$DRIVER"; fi
     sed -i "\\#^ *'$URI': #d" "$SCREENS"
     echo "Open Grand is removed. Snapshots that use it will load without the piano."
     restart

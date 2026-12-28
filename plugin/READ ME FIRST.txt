@@ -1,0 +1,60 @@
+OPEN GRAND FAMILY
+A concert grand and 32 more instruments: pianos, harp, guitars, bells,
+home keyboards and Conn theatre organs. Nothing here needs an account
+or the internet.
+
+
+THE EASY WAY: any computer
+--------------------------
+Open "Open Grand.html" in Chrome, Edge, Firefox or Safari.
+Pick an instrument, then click the keys. Your computer
+keyboard plays too: "Show computer keys" shows which keys to press. The
+space bar is the pedal. Each instrument
+is played its own way: pick a chord and drag across a guitar's strings,
+click the harp's pedals to sharpen its strings, press a koto string to
+the left of its bridge. The PSR-36 and PSR-16 have their whole panel: set
+Mode to Single Finger, press Start and hold a key on the left.
+Their small SONGS plate opens with a click.
+In a music program their band needs this window open, and follows only the
+keys played in the window.
+Press Play for a built-in song. "Connect MIDI" is for a real MIDI
+keyboard, in Chrome or Edge.
+On a phone or tablet, go to this page instead:
+    https://tom-neverwinter.github.io/open-grand-lv2/
+
+
+THE WINDOWS APP: no music program needed
+----------------------------------------
+Unzip everything first, then double-click "Open Grand Family.exe".
+Windows may say it protected your PC, because the app is not signed.
+If you got this zip straight from family: More info, then Run anyway.
+Options > Audio/MIDI Settings chooses the speakers and a MIDI keyboard.
+If you hear crackles, set Quality to Eco. On a fast computer, try Full.
+
+
+THE PLUGIN: for FL Studio, Ableton Live, Cakewalk, Reaper and others
+---------------------------------------------------------------------
+1. Copy "Open Grand Family.vst3" into
+       C:\Program Files\Common Files\VST3
+   Make the folder if it is not there. Windows asks for permission.
+2. Start your music program and let it scan for plugins.
+3. Add "Open Grand Family" as an instrument (a VST3 instrument).
+It needs 64-bit Windows and a music program that takes VST3.
+To remove it, delete that file.
+
+The app and the plugin show the same instruments as the web page. The
+built-in songs are on the web page only. If the window shows plain
+sliders instead, install Microsoft's free "WebView2 Runtime". Windows 11
+has it already.
+
+
+CREDITS AND LICENCES
+--------------------
+Piano engine: Open Grand by Oliver Zhu, by way of Open Grand LV2 (MIT).
+Its data comes from The bitKlavier Grand, Princeton University, and the
+Open Database of Spatial Room Impulse Responses, Detmold University of
+Music (CC BY 4.0). See LICENSE.txt and NOTICE.txt.
+The app and the plugin are built with JUCE 8.0.15 (juce.com) and are
+shared under the GNU AGPL version 3, in AGPL-3.0.txt. You may copy them
+and pass them on, with this whole folder. Their source is in source.zip,
+and JUCE's is at github.com/juce-framework/JUCE, tag 8.0.15.

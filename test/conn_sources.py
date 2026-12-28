@@ -64,7 +64,7 @@ print("ok  pedal levels")
 
 # Every page that the code cites is on the sources page
 for cited in sorted(set(re.findall(r"\[p\. (\d[^\]]*)\]", code))):
-    first = cited.split("-")[0]
+    first = re.split("[-,]", cited)[0]
     assert re.search(rf"pp?\. (\d+[AB]?[–,] ?)?{first}\b", page), f"p. {cited} is not in docs/conn-sources.md"
 assert not re.search(r"\[[ABC]\d\d", code)
 print("ok  all cited pages are listed")

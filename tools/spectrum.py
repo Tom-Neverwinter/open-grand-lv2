@@ -2,7 +2,8 @@
 """Measure every key and hammer layer into src/envelope.h: spectral envelopes, how well
 neighbouring layers agree in phase, and how far each key is from an even keyboard.
 
-Needs numpy. Only run it again if lune.bin changes. Bands are half octaves
+Needs numpy. It reads src/lune.bin. If the vendored lune.bin changes, copy that to
+src, run this, then run repair.py, which repairs some keys and refreshes their rows. Bands are half octaves
 relative to the key's fundamental, from two octaves below it upwards.
 """
 import sys
@@ -11,7 +12,7 @@ from pathlib import Path
 import numpy as np
 
 root = Path(__file__).resolve().parents[1]
-raw = (root / "vendor/open_grand/src/audio/lune.bin").read_bytes()
+raw = (root / "src/lune.bin").read_bytes()
 curve = np.frombuffer(raw, "f4", 88 * 128).reshape(88, 128)
 strikes = np.frombuffer(raw, [("first", "i4"), ("n", "i4"), ("x", "f4", 3)], 440, 88 * 512).reshape(5, 88)
 modes = np.frombuffer(raw, "f4", -1, 88 * 512 + 440 * 20).reshape(-1, 6)

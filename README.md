@@ -24,9 +24,21 @@ It is an independent port, not an official Open Grand release.
 - Repeated notes that build on the string's earlier vibration
 - Sympathetic resonance with overtones, and an amount control
 - Six presets, from a dry close piano to a wide hall
-- 41 more instruments, from an old upright and a harp to 1980s home keyboards
+- 43 more instruments, from an old upright and a harp to 1980s home keyboards
 - A touchscreen view for Zynthian, with the strings, keys and pedals moving as you play
 - No desktop window and no JUCE, so it suits headless hosts. The controls appear as normal LV2 parameters
+
+## Family edition: plugin, app and web page for a PC
+
+`plugin/` wraps the same engine in JUCE, as a VST3 plugin and a standalone app. On Windows, with Visual Studio 2022, LLVM and Python 3:
+
+```bat
+plugin\build.cmd
+python web\build.py build-plugin\_deps\juce-src\modules\juce_audio_processors_headless\format_types\LV2_SDK\lv2
+python plugin\package.py
+```
+
+The first line builds the plugin and app, the second the web page (it needs `pip install ziglang`). The third puts them, a [guide](plugin/READ%20ME%20FIRST.txt) and the source in `demo/Open Grand Family.zip`. `test/plugin.py` checks the built plugin. Quality starts at Balanced here. Its window is the web page itself, so both show the same instruments. `web/faces.js` and `web/faces.css` draw them, with proportions from real ones. On Windows the window needs Microsoft's WebView2, which Windows 11 has. Without it there is a plain list of controls. JUCE is used under the AGPL, so the built plugin and app are too. The rest stays MIT.
 
 ## Install on a Zynthian
 
@@ -112,11 +124,32 @@ On Zynthian the controls are on three pages: **Sound** (Output, Voicing, Concert
 | A4 Tuning | 415 to 466 Hz | Concert pitch. Applies to notes played after the change |
 | String Resonance | 0 to 200 % | How strongly undamped strings answer other notes. Not available in Eco |
 | Key Evenness | 0 to 100 % | Evens out loudness between neighbouring keys. 0 is the piano as fitted |
-| Instrument | Concert Grand (default) and [41 others](#the-other-instruments) | Changing it stops the notes that are sounding |
+| Instrument | Concert Grand (default) and [44 others](#the-other-instruments) | Changing it stops the notes that are sounding |
 
 **Presets:** Concert Grand, Close Studio, Felt & Wood, Recital Hall, Bright Pop, Wide Nocturne, and one for each of the other instruments, sorted into folders. If you already use a reverb, start with Close Studio, which has no hall.
 
-**MIDI:** notes 21–108 on any channel, CC64 sustain (continuous), CC66 sostenuto, CC67 una corda, CC120 all sound off, CC121 reset controllers, CC123 all notes off.
+**MIDI:** notes 21–108 on any channel, CC64 sustain (continuous), CC66 sostenuto, CC67 una corda, CC120 all sound off, CC121 reset controllers, CC123 all notes off. Pitch bend reaches two semitones either way. The modulation wheel (CC1) adds tremolo, a pulse of the loudness. On the Conns it turns the Leslie from slow to fast.
+
+**M-Audio Oxygen Pro Mini on Zynthian:** the installer adds a driver, so its other controls work too. Leave the keyboard in DAW mode. For other synths the driver stands aside.
+
+| Control | On the pianos | On a Conn |
+|---|---|---|
+| Sliders 1–4 | Output, Voicing, Concert Room, String Resonance | Output, Tibias, Concert Room, solo voices. Tabs come on one after another |
+| Sliders 5–8, after Bank | The same | Rhythm tempo, accompaniment, pedals, tremolo |
+| Knobs 1–4 | Sustain Depth, Stereo Width, Key Evenness, Touch | Voicing, Stereo Width, modifier, rhythm |
+| Bank < and > | Switch the sliders and knobs between the two sets | The same |
+| Pads, top row | | Theatre, Tibias, Strings, Reeds |
+| Pads, bottom row | | Percussion, Full Organ, Cancel, Chorus |
+| Pads after Pad Bank, top row | | Tango, Rhumba, Bossa Nova, March |
+| Pads after Pad Bank, bottom row | | Teen Beat, Fox Trot, Waltz, Bolero |
+| Sustain pedal | Sustain | Fast, heavy tremolo while held |
+| Back | Stops all sound | The same |
+| Latch, Chord, Scale with the light of Mode on | | Mandolin, Piano, Guitar |
+| Record | Starts recording your playing, and ends it when pressed again | The same |
+| Play | Plays the last recording | The same |
+| Stop | Ends recording or playing | The same, and the rhythm |
+
+With the light of Mode off, ARP, Latch, Chord and Scale work inside the keyboard, as do Tempo, Note Repeat, Octave and the arpeggiator's settings (Shift and knobs 1–4).
 
 ## The other instruments
 
@@ -124,24 +157,35 @@ These are approximations, tuned by calculation. Only single notes of the Rhodes 
 
 **Pianos**
 
-- **Old Upright** and **Honky-Tonk:** the concert grand with less bass, faster decay, stiffer strings and wires that have drifted out of tune, far more so in the honky-tonk.
+- **Old Upright** and **Honky-Tonk:** the concert grand with less bass, faster decay, stiffer strings and wires that have drifted out of tune, far more so in the honky-tonk. These two and the fortepiano have their own table for an even keyboard, made by `tools/even_pianos.py`.
 - **Fortepiano:** the grand with thinner strings, a lighter body and a much shorter ring, after pianos of Mozart's time.
-- **Rhodes-Style** and **Wurlitzer-Style:** a tine or a reed swinging beside a pickup. Hard notes bark and mellow as they fade. The pickups are fitted to published recordings of an A4 and a D#2 on a Rhodes ([Falaize and Hélie](https://hal.archives-ouvertes.fr/hal-01390534), [Pfeifle and Münster](https://pub.dega-akustik.de/DAGA_2017/data/articles/000210.pdf)) and a G2 on a Wurlitzer (the latter paper). Sizes, vibrato speed and amplifier follow the [Rhodes](https://www.fenderrhodes.com/service/manual.html) and Wurlitzer 200 service manuals and [measured reeds](https://www.vintagevibe.com/blogs/news/wurlitzer-electric-piano-reeds-case-study). Notes in between, the attack and the depth of the vibrato are estimates. The modulation wheel (CC1) is the Wurlitzer's vibrato knob.
+- **Rhodes Stage 73** (Mark I, 1977) and **Wurlitzer 200A:** a tine or a reed swinging beside a pickup. Hard notes bark and mellow as they fade. The pickups are fitted to published recordings of an A4 and a D#2 on a Rhodes ([Falaize and Hélie](https://hal.archives-ouvertes.fr/hal-01390534), [Pfeifle and Münster](https://pub.dega-akustik.de/DAGA_2017/data/articles/000210.pdf)) and a G2 on a Wurlitzer (the latter paper). Sizes, vibrato speed and amplifier follow the [Rhodes](https://www.fenderrhodes.com/service/manual.html) and Wurlitzer 200 service manuals and [measured reeds](https://www.vintagevibe.com/blogs/news/wurlitzer-electric-piano-reeds-case-study). Notes in between, the attack and the depth of the vibrato are estimates. The modulation wheel (CC1) is the Wurlitzer's vibrato knob, at the 5.75 Hz of its [service manual](https://static1.squarespace.com/static/581b462f5016e14ae76bd275/t/5ebb550ed544905f3db1d03a/1589335321798/wurlitzer-200-200a-service-manual.pdf). CC40 is the Rhodes' Bass Boost, from the [Stage Piano's circuit](https://www.fenderrhodes.com/service/manual.html): it only takes bass away, and starts fully right.
 - **Clavinet-Style:** the Hohner Clavinet D6, close relative of the model C on Stevie Wonder's "Superstition". Pickup positions and the string length follow [measurements of a real D6](https://www.dafx12.york.ac.uk/papers/dafx12_submission_62.pdf), and the four tone switches follow [Hohner's circuit diagram](https://chicagoelectricpiano.com/clavinet/clavinet-schematic-wiring/). Decay, hammer softness and string stiffness are estimates, and it has not been compared with recordings. CC16 selects the pickups in four steps (both, centre, bridge, out of phase). CC17 sets the tone switches: 8 × the sum of Soft 1, Medium 2, Treble 4 and Brilliant 8. All off is silent, as on the real one. Both act on the next notes.
-- **CP-80-Style:** the Yamaha electric grand, a real piano action with short strings and a pickup under each. Its relatives are on Billy Joel's "My Life" and Keane's "Somewhere Only We Know". Tuning, string stiffness and the change from one to two strings per note come from Yamaha's [service manual](https://www.synthxl.com/yamaha-cp-80/). Hammers and decay are estimates, and it has not been compared with recordings. Its tremolo and tone knobs are not included.
+- **Yamaha CP-80** (1978): the electric grand, a real piano action with short strings and a pickup under each. Its relatives are on Billy Joel's "My Life" and Keane's "Somewhere Only We Know". Tuning, string stiffness and the change from one to two strings per note come from Yamaha's [service manual](https://www.synthxl.com/yamaha-cp-80/). Hammers and decay are estimates, and it has not been compared with recordings. The whole panel works. Bass, Middle, Treble and Brilliance Level are computed from the circuit in that manual, which gives Yamaha's own test levels within 2.5 dB. With the knobs at 5 they change nothing. The tremolo swings between left and right, 0.8 to 10 Hz and 15 to 40 %. Controllers: CC40 Bass, 41 Middle, 42 Treble, 43 Brilliance (low, medium, high), 44 Tremolo on, 45 Depth, 46 Speed.
 
 **Plucked and struck instruments**
 
-- **Plucked:** Concert Harp, Nylon Guitar, Steel-String Guitar, Ukulele, Banjo, Koto, Upright Bass, Pizzicato Strings, Harpsichord, Kalimba
-- **Struck:** Hammered Dulcimer, Clavichord, Toy Piano, Marimba, Vibraphone, Xylophone, Glockenspiel, Celesta, Tubular Bells
+- **Plucked:** Concert Harp, Nylon Guitar, Steel-String Guitar, Ukulele, Banjo, Purple Toy Guitar, Koto, Upright Bass, Pizzicato Strings, Harpsichord, Kalimba
+- **Struck:** Hammered Dulcimer, Clavichord, Toy Piano, Marimba, Vibraphone, Xylophone, Kids' Xylophone, Glockenspiel, Celesta, Tubular Bells
 
-Each note is a set of vibration modes worked out from the pitch, stiffness and losses of the string or bar, where it is played, how soft the finger or mallet is, and the body. The values are estimates. Harp, dulcimer, koto, kalimba, marimba, xylophone, glockenspiel and toy piano ring on after you release the key. The harpsichord ignores velocity.
+Each note is a set of vibration modes worked out from the pitch, stiffness and losses of the string or bar, where it is played, how soft the finger or mallet is, and the body. The values are estimates, but how long marimba, xylophone and glockenspiel ring follows single notes of the [University of Iowa's samples](https://theremin.music.uiowa.edu/MIS.html). Harp, dulcimer, koto, kalimba, marimba, xylophone, glockenspiel and toy piano ring on after you release the key. The harpsichord ignores velocity.
 
 **Home keyboards**
 
-- **PSR-36** Piano, Elec. Piano, Harpsichord, Music Box, Vibes, Brass, Horn, Flute, Oboe, Clarinet, Strings, Jazz Organ and Elec. Guitar: two-operator FM. The Yamaha PSR-36's own patches are not published. All but Elec. Piano and Music Box, which are guesses, follow the patches of the YM2413, another Yamaha FM chip of the 1980s. As in the [owner's guide](https://www.deepsonic.ch/deep/docs_manuals/yamaha_psr-36_anleitung_manual.pdf), velocity is ignored and CC64 sustains.
-- **PSR-16 Piano:** the PSR-36 piano through a smaller speaker. The speaker sound is a guess.
-- **Conn Trinidad 553:** a theatre organ with two manuals, pedals, 36 stop tabs, percussion, a Leslie and a rhythm unit. The tabs are laid out as in a [film of a 553](https://www.youtube.com/watch?v=QrgQt-ro_70). The voices and how they work follow the service manual of its sister, the Theatrette 552: their levels across the keyboard, the keying, the tremolos, the percussion and the modifier buttons. Tabs that the 552 does not have (Clarinet, Kinura, pedal Flute, accompaniment Nazard, and the Tibias 5⅓, 1⅗ and 1), the rhythm patterns, the tremolo depths and some other details are estimates. It ignores velocity.
+- **PSR-36** Piano, Elec. Piano, Harpsichord, Music Box, Vibes, Brass, Horn, Flute, Oboe, Clarinet, Strings, Jazz Organ and Elec. Guitar: two-operator FM with the four wave shapes of the YM3420, the PSR-36's chip. All 32 voices were fitted to a [direct recording of a real one](https://www.youtube.com/watch?v=DMauPXLoKyw): on single notes the overtones are now about 4 dB off on average, before it was 14. Wah Brass, Cosmic, Vibes and Pop Synth are the least close. As in the [owner's guide](https://www.deepsonic.ch/deep/docs_manuals/yamaha_psr-36_anleitung_manual.pdf), velocity is ignored and CC64 sustains.
+- **The panels of the PSR-36 and PSR-16** (web page, app and plugin window, `web/psr.js`): all 32 voices, the Digital Synthesizer, 16 rhythms, Auto Bass Chord, chord sequencer and demonstration. The PSR-36 also has duet, variations, custom drummer and keyboard percussion. Layout from photographs, behaviour from the owner's guides. The drums were measured from the same recording, but not the crash cymbals. How fast each voice stops when a key is let go, Bass 1, and the demonstration song (William Tell: notes, bass, drums, key, speed and sounds) follow the same recording. The other bass voices, the rhythm patterns and what each slider step does are guesses, and so is part of the order of the drum keys. Shapes, places and colours were measured in the photographs. The panel is somewhat larger than the real one, to be readable. The small plate of songs, which the real ones do not have, opens larger with a click: each keyboard's own demonstration (*William Tell* on the PSR-36, Mozart's K. 545 on the PSR-16), *Greensleeves* from the PSR-36 guide, and more. The accompaniments are this page's own. The K. 545 file was set by Alejandro Sierra for the [Mutopia Project](https://www.mutopiaproject.org/ftp/MozartWA/KV545/K545-1/), CC BY-SA 3.0. The engine takes the settings as CC 52–61, bass, chords and drums on MIDI channels 14–16. In a music program the rhythm needs the window open and follows only the keys played there. `test/psr.py` checks it all.
+- **Purple Toy Guitar:** a 2001 toy, drawn from a photograph. Its voice was measured from a recording of a red guitar with the same notes: 60 cycles of a 32-step wave, however long the key is held. Its Do sounds near F♯, 6.1 semitones below the C you press. Notes 36, 38 and 42 are its drums, which are guesses, like the demo tune.
+- **Kids' Xylophone:** eight rainbow bars, C6 to C7. Like most such toys it has steel bars, so it is really a small glockenspiel. How long they ring is an estimate.
+- **PSR-16 Piano:** the PSR-36 piano with less bass. That difference is a guess.
+- **The Conn theatre organs:** two manuals, pedals, stop tabs, percussion, a Leslie and a rhythm unit. They ignore velocity.
+
+  | Pick | If you want |
+  |---|---|
+  | **Conn Trinidad 553** | The most tabs, 36. Seven of them are estimates until its manual arrives |
+  | **Conn Theatrette 552** | The best documented one, with its own 30 tabs, Chime Harmonic among them |
+  | **Conn Minuet 544** | The 552's sister: the same sound and tabs, with an upper keyboard that lies higher |
+
+  A Conn 545 will follow when its manual arrives. The voices and how they work follow the [service manual of the 544 and 552](docs/conn-sources.md): their levels across the keyboard, the keying, the tremolos, the percussion and the modifier buttons. The 553's tabs are laid out as in a [film of one](https://www.youtube.com/watch?v=QrgQt-ro_70). The tone filters, rhythm patterns, tremolo depths and some other details are estimates.
   [Where the Conn's numbers come from](docs/conn-sources.md) gives the printed manual page, the arithmetic and the status of each value, so you can check them. The [audit](docs/conn-audit.md) lists open questions. The 545/553 Type 1 service manual and schematic supplement are on order. Hardware differences remain open.
 
   Open `demo/Conn-553.html` for the organ or `demo/open-grand.html` for the piano. Both run offline. Under the pedals, **Play solo** isolates an estimated stop. **Restore setup** recalls the registration, modifiers, tempo, rhythm, room and voicing from before the first audition. A running rhythm restarts from beat one. **Expression** (MIDI CC 11) adjusts the whole web organ output with a smoothed square-law gain.
@@ -163,6 +207,7 @@ Each note is a set of vibration modes worked out from the pitch, stiffness and l
   | 78, 79 | Chorus, fast Tibia attack |
   | 80, 81 | Tibia sustain Reverb, Long |
   | 82 | Modifier: 0 Normal, 1 No Trem, 2 Bright, 3 Tibia, 4 Mellow, 5 Full |
+  | 83 | Chime Harmonic, on the 552 and 544 only |
   | 3, 9 | Rhythm 0 (off) to 11, tempo |
 
 **Which controls work:** Output, Voicing (brightness) and A4 Tuning work on everything. Touch works on whatever follows velocity. Concert Room and Stereo Width work on all but the PSR keyboards, the Rhodes and the Wurlitzer, which are mono. The rest shape the grand, upright, honky-tonk and fortepiano only.
@@ -186,6 +231,7 @@ To measure your own machine: `./build/host build/open-grand.lv2 time 128`
 - **Tuning:** the original piano sits near A4 = 442.4 Hz. This port plays at 440 Hz, so it is in tune with other instruments. The stretch tuning between keys is unchanged.
 - **Velocity:** upstream switches between five separately fitted hammer layers. This port shapes each strike so that its spectrum moves gradually from one layer to the next. At Full quality it also mixes both layers near a changeover. Eco and Balanced do not, so small steps remain there.
 - **Evenness:** at the same velocity, about 15 pairs of neighbouring keys in the fitted piano differ by more than 3 dB. This port corrects 80 % of each key's deviation by default.
+- **Repaired keys:** some keys do not match their neighbours in the fitted piano. F#5, C#4, A3, F#3, C#3, D#3, E3 and D#6 swell in instead of being struck, D4 and D#4 die away too fast, and F5 is dull next to a bright G5. From F6 up, and on A#5 and C#6, the overtones step between dull and bright every few keys. `tools/repair.py` corrects these and leaves the other keys as fitted.
 - **Pedal:** upstream treats anything above half as fully down, and a damped note cannot be caught again. Here the dampers lift gradually between about CC64 = 32 and 83, and lifting them frees notes that are still sounding.
 - **Repeated notes:** upstream fades out the old note. Here the last strike keeps ringing, somewhat reduced, under the new one.
 - **Sympathetic strings:** four partials per string instead of one, and a stronger exchange by default.
@@ -214,9 +260,11 @@ python web/build.py /usr/include      # the folder that holds the lv2 headers
 | `src/keyboards.h` | The PSR and electric pianos |
 | `src/organ.h` | The Conn organ |
 | `src/resonators.h` | The plucked and struck instruments |
-| `web/` | The browser version |
+| `web/` | The browser version, and the window of the plugin |
+| `plugin/` | The JUCE wrapper: VST3 and standalone app |
 | `test/host.cpp` | Small LV2 host with tests, timing and a WAV demo |
 | `tools/gen.py` | Runs upstream's adapter, fixes its output for GCC and adds this port's extensions |
+| `tools/repair.py` | Repairs uneven keys: makes `src/lune.bin` from upstream's file (needs numpy) |
 | `tools/spectrum.py` | Measures the hammer layers into `src/envelope.h` (needs numpy, only if `lune.bin` changes) |
 | `vendor/open_grand/` | Unmodified upstream files, with the commit in `UPSTREAM.txt` |
 
@@ -230,7 +278,7 @@ mkdir -p demo
 
 The code is under the [MIT licence](LICENSE), like Open Grand itself.
 
-The fitted parameters, in `lune.bin` and the room geometry, are adapted by Open Grand from two sources under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/):
+The fitted parameters, in `lune.bin` and the room geometry, are adapted by Open Grand, and for the repaired keys changed here, from two sources under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/):
 
 - [The bitKlavier Grand](https://bitklavier.com/the-bitklavier-grand/), Princeton University: piano calibration
 - [Open Database of Spatial Room Impulse Responses](https://doi.org/10.5281/zenodo.4116247), Detmold University of Music: concert hall

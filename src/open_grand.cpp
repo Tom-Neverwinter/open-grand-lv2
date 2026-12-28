@@ -91,6 +91,8 @@ public:
         silent = 0;
         sleeping = true;
         std::fill(std::begin(swing), std::end(swing), 0.f);
+        std::fill(std::begin(tape), std::end(tape), 0.f);
+        bending = false;
         untilDisplay = 0;
     }
 
@@ -101,6 +103,9 @@ public:
             reset();
             sustain = held;
             instrument = wanted;
+            std::fill(std::begin(keyboards.panel), std::end(keyboards.panel), 0);
+            keyboards.preamp.factory(instrument == Keyboards::TINE);
+            resonators.equalize([](float) { return 1.f; });
             p->build = instrument == Keyboards::UPRIGHT ? 1 : instrument == Keyboards::HONKY_TONK ? 2 : instrument == Keyboards::FORTEPIANO ? 3 : 0;
         }
         targetGain = std::pow(10.f, value(GAIN) / 20.f);
@@ -108,6 +113,8 @@ public:
         targetMix = value(ROOM) * .01f;
         p->colour = 22 * value(TONE) + (p->build == 2 ? 12 : 0);  // worn, hard hammers
         resonators.tone = organ.tone = value(TONE);
+        organ.wheel = keyboards.vibrato;
+        organ.older = instrument == Keyboards::CONN_552 || instrument == Keyboards::CONN_544;
         resonators.tuning = organ.tuning = value(TUNING) / 440.f;
         keyboards.tone = value(TONE);
         keyboards.tuning = value(TUNING) / 440.f;
@@ -121,13 +128,14 @@ public:
             if (e->body.type != midiEvent || e->body.size != 3) continue;
             const auto* m = reinterpret_cast<const uint8_t*>(e + 1);
             int type = m[0] & 0xf0;
-            if (type != 0x80 && type != 0x90 && type != 0xb0) continue;
+            if (type != 0x80 && type != 0x90 && type != 0xb0 && type != 0xe0) continue;
             auto at = uint32_t(std::clamp<int64_t>(e->time.frames, pos, frames));
             render(pos, at);
             pos = at;
             int k = m[1] & 127, v = m[2] & 127;
             unsigned source = 1u << (m[0] & 15);
             if (type == 0xb0) controller(k, v, source);
+            else if (type == 0xe0) bend = 2 * ((v << 7 | k) - 8192) / 8192.f;
             else note(k, type == 0x90 ? v : 0, source);
         }
         render(pos, frames);
@@ -150,10 +158,11 @@ private:
             || instrument == Keyboards::FORTEPIANO;
     }
     bool modal() const {
-        return (instrument >= Keyboards::HARP && instrument <= Keyboards::TOY_PIANO) || instrument >= Keyboards::STEEL_GUITAR;
+        return (instrument >= Keyboards::HARP && instrument <= Keyboards::TOY_PIANO) || (instrument >= Keyboards::STEEL_GUITAR && instrument <= Keyboards::ELECTRIC_GRAND) || instrument == Keyboards::KIDS_XYLOPHONE;
     }
     // Row of the instrument in the resonators' table, which has no gap where the FM voices are.
     int body() const {
+        if (instrument == Keyboards::KIDS_XYLOPHONE) return Resonators::KIDS_XYLOPHONE;
         return instrument - Keyboards::HARP - (instrument >= Keyboards::STEEL_GUITAR ? Keyboards::STEEL_GUITAR - Keyboards::BRASS : 0);
     }
     // Exchange with the undamped strings at 100 %, relative to upstream.
@@ -180,7 +189,7 @@ private:
     // Follow the loudness of the struck strings. Only reads the engine.
     void follow(int n) {
         if (!strings()) {
-            const auto& from = modal() ? resonators.swing : instrument == Keyboards::CONN ? organ.swing : keyboards.swing;
+            const auto& from = modal() ? resonators.swing : Keyboards::conn(instrument) ? organ.swing : keyboards.swing;
             std::copy(std::begin(from), std::end(from), swing);
             return;
         }
@@ -220,11 +229,16 @@ private:
     }
     void note(int k, int v, unsigned source) {
         if (k < 21 || k > 108) return;
+        if (Keyboards::home(instrument) && source >= 1u << 13) {  // channels 14 to 16: the PSR's bass, chords and drums
+            keyboards.back(source == 1u << 13 ? 0 : source == 1u << 14 ? 1 : 2, k, v);
+            if (v) sleeping = false, silent = 0;
+            return;
+        }
         auto& mask = owners[k];
         // Audit R1 (docs/conn-audit.md): source is a channel bit, held[] is per
         // manual. A release here precedes the ownership check and can silence
         // other solo channels, including via CC123. See test/conn-audit.cjs.
-        if (instrument == Keyboards::CONN) organ.key(source == 2 ? 1 : source == 4 ? 2 : 0, k, v > 0);
+        if (Keyboards::conn(instrument)) organ.key(source == 2 ? 1 : source == 4 ? 2 : 0, k, v > 0);
         if (v) {
             mask |= source;
             int mode = int(value(TOUCH) + .5f);
@@ -233,7 +247,7 @@ private:
             if (modal()) resonators.press(body(), k, v);
             // Audit R2: CONN currently falls through to the piano note-on below,
             // while release goes to keyboards. Isolate the organ before reusing.
-            else if (!strings() && instrument != Keyboards::CONN) keyboards.press(k, v);
+            else if (!strings() && !Keyboards::conn(instrument)) keyboards.press(k, v);
             else p->event(mode == 3 ? 1 : 4, k, v);
             sleeping = false;
             silent = 0;
@@ -245,17 +259,74 @@ private:
     }
     void controller(int k, int v, unsigned source) {
         switch (k) {
-            case 1: keyboards.vibrato = v / 127.f; break;
+            case 1: keyboards.vibrato = v / 127.f; break;  // the Wurlitzer's own, a Leslie on the Conns, pulse for the rest
             case 16: if (instrument == Keyboards::CLAVINET) resonators.pickups = v >> 5; break;   // for the next notes
             case 17: if (instrument == Keyboards::CLAVINET) resonators.switches = v >> 3; break;
             case 64: sustain = v / 127.f; updatePedal(); break;
             case 66: p->event(3, 66, v >= 64); break;
             case 67: p->event(3, 67, v / 127.f); break;
             case 120: reset(); updatePedal(); break;
-            case 121: sustain = keyboards.vibrato = 0; updatePedal(); p->event(3, 66, 0); p->event(3, 67, 0); break;
-            default: if (instrument == Keyboards::CONN && organ.control(k, v)) sleeping = false, silent = 0; break;  // a tab can sound a held key
+            case 121: sustain = keyboards.vibrato = bend = 0; updatePedal(); p->event(3, 66, 0); p->event(3, 67, 0); break;
+            default:
+                if (k >= Preamp::BASS && k < Preamp::KNOBS_END && (instrument == Keyboards::TINE || instrument == Keyboards::ELECTRIC_GRAND)) {
+                    keyboards.preamp.knobs[k - Preamp::BASS] = v;
+                    if (instrument == Keyboards::ELECTRIC_GRAND && k <= Preamp::BRILLIANCE) resonators.equalize([this](float hz) { return keyboards.preamp.tone(hz); });
+                    break;
+                }
+                if (Keyboards::home(instrument) && k >= Keyboards::VOICE && k < Keyboards::PANEL_END) keyboards.panel[k - Keyboards::VOICE] = v;
+                if (Keyboards::conn(instrument) && organ.control(k, v)) sleeping = false, silent = 0; break;  // a tab can sound a held key
             case 123: for (int i = 21; i <= 108; i++) note(i, 0, source); break;
         }
+    }
+    // The pitch wheel bends whatever plays, by reading it faster or slower. At rest it changes nothing.
+    float bend = 0, bent = 0;     // semitones
+    float pulse = 0, sway = 0;    // depth and phase of the modulation wheel's tremolo
+    bool bending = false;
+    double place = 0;             // between tape[1] and tape[2]
+    float tape[2 * 160] = {};     // the frames being read, four of them from before
+    float bentOut[2 * 64] = {};
+    const float* play(int n) {
+        if (!bending && bend == 0) {
+            const float* audio = engine(n);
+            if (n > 1) std::copy(audio + 2 * n - 4, audio + 2 * n, tape);
+            else std::copy(tape + 2, tape + 4, tape), std::copy(audio, audio + 2, tape + 2);
+            return audio;
+        }
+        auto pull = [&](int at, int count) {
+            if (count > 0) { const float* audio = engine(count); std::copy(audio, audio + 2 * count, tape + 2 * at); }
+        };
+        if (!bending) bending = true, place = 0, bent = 0, pull(2, 2);  // starts without a jump
+        double at[64];
+        const float ease = 1 - std::exp(-1 / (.005f * rate));
+        for (int i = 0; i < n; i++) {
+            bent += (bend - bent) * ease;
+            at[i] = place += std::exp2(bent / 12);
+        }
+        const int used = int(place);
+        pull(4, used);
+        for (int i = 0; i < n; i++) {
+            const int from = int(at[i]);
+            const float x = float(at[i] - from);
+            for (int side = 0; side < 2; side++) {
+                const float* t = tape + 2 * from + side;
+                const float a = t[0], b = t[2], c = t[4], d = t[6];
+                bentOut[2 * i + side] = b + .5f * x * (c - a + x * (2 * a - 5 * b + 4 * c - d + x * (3 * (b - c) + d - a)));
+            }
+        }
+        std::copy(tape + 2 * used, tape + 2 * used + 8, tape);
+        place -= used;
+        return bentOut;
+    }
+    const float* engine(int n) {
+        const float* audio = p->output;
+        if (strings()) p->render(n);
+        else if (modal() || Keyboards::conn(instrument)) {
+            if (modal()) resonators.render(p->output, n);
+            else organ.render(p->output, n);
+            if (p->concert) p->room_process(p->output, n);
+        } else audio = keyboards.render(instrument, n);
+        follow(n);
+        return audio;
     }
     void render(uint32_t pos, uint32_t end) {
         while (pos < end) {
@@ -266,7 +337,7 @@ private:
                 p->setResonance(targetResonance);
                 return;
             }
-            int n = int(std::min<uint32_t>(128, end - pos));
+            int n = int(std::min<uint32_t>(bending || bend != 0 ? 64 : 128, end - pos));
             mix += (targetMix - mix) * (1 - std::exp(-float(n) / (.025f * rate)));
             if (std::abs(targetMix - mix) < .00001f) mix = targetMix;
             float step = targetResonance - p->resonance;
@@ -276,20 +347,23 @@ private:
             else if (mix > 0) p->concert = 1;
             p->wet = std::min(1.f, mix / .38f);
             p->echo = std::max(0.f, mix - .38f) * .45f;
-            const float* audio = p->output;
-            if (strings()) p->render(n);
-            else if (modal() || instrument == Keyboards::CONN) {
-                if (modal()) resonators.render(p->output, n);
-                else organ.render(p->output, n);
-                if (p->concert) p->room_process(p->output, n);
-            } else audio = keyboards.render(instrument, n);
-            follow(n);
+            const float* audio = play(n);
+            const float deep = instrument == Keyboards::REED || Keyboards::conn(instrument) ? 0 : .6f * keyboards.vibrato;  // an estimate, as the Wurlitzer's
+            if (deep == 0 && pulse < .0001f) pulse = sway = 0;
             float magnitude = 0;
             for (int i = 0; i < n; i++) {
                 gain += (targetGain - gain) * slew;
                 width += (targetWidth - width) * slew;
                 float mid = .5f * (audio[2*i] + audio[2*i+1]), side = .5f * width * (audio[2*i] - audio[2*i+1]);
                 float a = mid + side, c = mid - side;
+                if (deep > 0 || pulse > 0) {
+                    pulse += (deep - pulse) * slew;
+                    sway += 5.5f / rate;
+                    if (sway >= 1) sway -= 1;
+                    const float dip = 1 - pulse * (.5f - .5f * std::cos(6.2831853f * sway));
+                    a *= dip; c *= dip;
+                }
+                if (instrument == Keyboards::ELECTRIC_GRAND) { const float t = keyboards.preamp.tremolo(rate); a *= 1 + t; c *= 1 - t; }
                 float raw = std::max(std::abs(a), std::abs(c)), g = gain;
                 magnitude = std::max(magnitude, raw);
                 if (gain * raw > .9f) {  // soft limiter, never above 0.985
@@ -301,7 +375,7 @@ private:
             }
             pos += n;
             silent = magnitude < 1e-7f ? silent + n : 0;
-            if (silent > rate / 2 && !p->ringing() && !organ.playing()) sleeping = true;
+            if (silent > rate / 2 && !p->ringing() && !organ.playing()) sleeping = true, bending = false;
         }
     }
 };

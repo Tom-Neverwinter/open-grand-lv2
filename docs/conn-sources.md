@@ -1,8 +1,28 @@
 # Where the Conn's numbers come from
 
-This page lets anyone check the Conn Trinidad 553 in [`src/organ.h`](../src/organ.h) against the paper it came from. In the code, `[p. 13]` means printed page 13 of the manual below. Run `python test/conn_sources.py` to repeat the arithmetic on this page and compare it with the code.
+This page lets anyone check the Conn organs in [`src/organ.h`](../src/organ.h) against the paper it came from. In the code, `[p. 13]` means printed page 13 of the manual below. Run `python test/conn_sources.py` to repeat the arithmetic on this page and compare it with the code.
 
-**The manual is for a sister organ.** It covers the 544 and 552, not the 553. No 553 circuit value has been verified. The 553's own service manual is on order.
+## The four organs
+
+| Organ | In the plugin | Its manual | How sure we are |
+| --- | --- | --- | --- |
+| **Conn Theatrette 552** | Yes, instrument 42 | We have it | Best documented |
+| **Conn Minuet 544** | Yes, instrument 43 | The same manual as the 552 | Best documented |
+| **Conn Trinidad 553** | Yes, instrument 3 | On order | The 552's circuits, with seven tabs of its own that are estimates |
+| **Conn 545** | Not yet, instrument 44 is kept for it | On order, the same manual as the 553 | Nothing to build it from |
+
+What differs between them in the code:
+
+| | 552 | 544 | 553 |
+| --- | --- | --- | --- |
+| Upper keyboard | C3–F6 (Fig. 2, p. 5) | F3–C7 (Fig. 2, p. 5) | C3–F6, as in the film |
+| Pedal Flute 8′, accompaniment Nazard 2⅔′, Clarinet, Kinura, solo Tibias 5⅓′, 1⅗′ and 1′ | No (Figs. 28–33, pp. 33–35) | No (Figs. 20–23, pp. 30–31) | Yes. Sound and level are estimates |
+| Chime Harmonic | Yes (Fig. 28, p. 33) | Yes (Fig. 20, p. 30) | Left out, not known |
+| Lowest note of the manuals' sounds | F2, silent below (Fig. 2, p. 5) | F2, silent below | Plays lower, not known |
+
+The two organs of the manual share their circuits, so **the 544 and the 552 sound the same here**. Their speakers and cabinets are not modelled. A MIDI keyboard can play beyond the ends of the real ones.
+
+No 553 circuit value has been verified.
 
 ## Sources
 
@@ -23,6 +43,7 @@ This page lets anyone check the Conn Trinidad 553 in [`src/organ.h`](../src/orga
 | 21–22 | `normal_Scan02042021134702_005`, `_006` | Routine checks 1–18 |
 | 23B | `normal_Scan02202021115813_004` | Relative Voice Level Chart |
 | 24A, 24B | `normal_Scan02202021115813_005`, `_006` | DC voltage measurements 1–16 |
+| 30–31 | `normal_Scan02202021115813_012`, `_013` | Figs. 20–24, 544 tabs |
 | 33 | `normal_Scan02202021115813_015` | Figs. 28–29, 552 solo and general tabs |
 | 34–35 | `normal_Scan03072021093226_001`, `_002` | Figs. 30–33, modifiers, pedal and accompaniment tabs |
 | 61 | `normal_Scan03072021100531_015` | Pedal and string bass parts lists |
@@ -41,12 +62,14 @@ Conn numbers its notes from 1 = C1, which is MIDI note 24. So MIDI note = Conn n
 
 | In the code | Status | Source |
 | --- | --- | --- |
-| Solo manual C3–F6, MIDI 48–89 | Documented | Fig. 2, p. 5: keys 25–66 |
+| Solo manual of the 552, C3–F6, MIDI 48–89 | Documented | Fig. 2, p. 5: keys 25–66 |
+| Solo manual of the 544, F3–C7, MIDI 53–96 | Documented | Fig. 2, p. 5: keys 30–73 |
+| 552 and 544: no sound below F2 (MIDI 41) on the manuals | Documented | p. 4: the lowest generator is 18F2. Fig. 2, p. 5: blank for Tibia 16′ and Solo to Solo 16′ on the 552's lowest five keys |
 | Accompaniment F2–C6, MIDI 41–84 | Documented | Fig. 2, p. 5: keys 18–61 |
 | 13 pedals. 16′ voices sound C1–C2, string bass C2–C3 | Documented | p. 12 |
 | Lowest pedal wins | Documented | p. 12: "the lowest note depressed" |
 | Tibias stop at C8 (MIDI 108). Higher notes fold down an octave | Documented | p. 4: 18F2 to 85C8. Fig. 2, p. 5: the Nazard runs …84, 85, 74, 75… |
-| Pulse voices stop at C7 (MIDI 96). Higher notes fold down an octave | Documented | Fig. 2, p. 5: Solo to Solo 4′ runs …72, 73, 62, 63… |
+| Pulse voices stop at C7 (MIDI 96). Higher notes fold down an octave | Documented | Fig. 2, p. 5: Solo to Solo 4′ of the 552 runs …72, 73, 62, 63… |
 | Two wave shapes: a near sine for the tibias, a pulse for the rest | Documented | p. 4 |
 | Pulse width of one fifth of a cycle | Estimate | |
 
@@ -63,6 +86,9 @@ Fig. 7, p. 8 gives C90 = 0.68 µF, R88 = 18 kΩ, R92 = 100 kΩ, R90 = 2.2 MΩ, R
 | Fast Attack drives with +80 V, not +30 V, and releases toward −30 V | Documented | pp. 8–9. Test 14, p. 24A. Tests 15–16, p. 24B |
 | 28 V taken as full level | Documented label, our use | "TIBIA ROD +28 VOLTS", Fig. 7. The text says +30 V, and clamps Fast Attack at 24 V |
 | F2 to E3 (MIDI 41–52) switched directly, without that envelope | Documented | p. 7: 18F2 to 29E3 |
+| Chime Harmonic sounds four semitones above the key, from generator 30F3 up | Documented | Fig. 2, p. 5: key 30 sounds 34. On the 552 the first key is blank |
+| It stops the tremolo and has the longest decay, all of it the slow part | Documented | pp. 6 and 9: it opens the discharge through D86 |
+| Its level, the same as another tibia | Estimate | |
 | 1.5 ms for direct contacts | Estimate | Avoids a click |
 
 ### Pedals
@@ -122,15 +148,21 @@ C431 is 1 µF, so its time constant in seconds equals the resistance in megohms.
 
 ### Not from the manual at all
 
-- **Tabs the 552 does not have** (Figs. 28–33, pp. 33–35): Clarinet, Kinura, pedal Flute 8′, accompaniment Nazard 2⅔′, and solo Tibias 5⅓′, 1⅗′ and 1′. Their sound and level are estimates.
+- The 553's own seven tabs. See [the four organs](#the-four-organs).
 - **All 11 rhythm patterns** and the drum sounds. The manual only says there are 22 rhythms, ten instruments and two breaks (pp. 17–18).
 - MIDI controller numbers and the ready-made registrations.
 
 ## Where the model differs from the manual
 
-1. **Lowest solo notes.** On the 552, Tibia 16′ and Solo to Solo 16′ are silent on the lowest five keys (Fig. 2, p. 5), because no generator goes below F2. The model plays them. The 553 may differ.
+1. **Highest coupled notes of the 544.** Fig. 2 numbers its Solo to Solo 4′ up to 85. Pages 4 and 6 give the pulse voices no generator above 73. The model folds them down an octave, as on the 552.
 2. **Vox Humana's speaker.** Page 10 sends it to the tibia channel and the rotor. The chart on p. 23B lists it under the pulse speaker. The model follows p. 10.
 3. **No Trem.** The chart has its own tibia row for it. The model adds the still and rotor levels instead.
-4. **Left out:** the F tabs, Chime Harmonic (all on pp. 33–35), the repeat speed control with its Special position (p. 17), the Full modifier's changes to pedal and pulse (pp. 10–11), the second row of rhythms, the breaks and the Strummer (pp. 17–18).
+4. **Left out:** the F tabs (pp. 30–35), the repeat speed control with its Special position (p. 17), the Full modifier's changes to pedal and pulse (pp. 10–11), the second row of rhythms, the breaks and the Strummer (pp. 17–18).
+
+## When the 545/553 manual arrives
+
+1. Check each estimate in the 553's column above, and the level chart, against it.
+2. Add the 545 as instrument 44, the way `CONN_552` and `CONN_544` are done: `src/keyboards.h`, `src/organ.h` (`has`), the three `.ttl` files, `web/index.html` and `src/zynthian_widget_open_grand.py`.
+3. Record the printed page of every number here, and extend `test/conn_sources.py`.
 
 Found a mistake, or have the 553 manual? Please open an issue with the printed page number.

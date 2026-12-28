@@ -252,7 +252,9 @@ void live_strike(Voice* v,int k,int j,int velocity,int controller){
  while(e<4&&velocity>knots[e])e++;
  float z=(velocity-knots[e-1])/(knots[e]-knots[e-1]);
  z=z<0?0:z>1?1:z;
- v->level*=std::exp(.11512925465f*evenness*(evening[k][e-1]+z*(evening[k][e]-evening[k][e-1])));
+ float even=evening[k][e-1]+z*(evening[k][e]-evening[k][e-1]);
+ if(build){const float*own=evening_builds[build-1][k];even+=own[e-1]+z*(own[e]-own[e-1]);}
+ v->level*=std::exp(.11512925465f*evenness*even);
 }
 void strike(int m,int velocity,int controller){
  if(live)restrike(m);
@@ -350,6 +352,6 @@ src = src.replace("for(int j=0;j<SETS;j++)proj", "for(int j=0;j<sets;j++)proj")
 src = src.replace("  for(int j=0;j<SETS;j++){\n   Vec x=bed", "  for(int j=0;j<sets;j++){\n   Vec x=bed")
 src = src.replace("for(int j=0;j<SETS;j++){", "for(int j=0;j<SETS*PARTIALS;j++){")
 
-src = src.replace('#include "simd.h"\n', '#include "simd.h"\n#include "envelope.h"\n', 1)
+src = src.replace('#include "simd.h"\n', '#include "simd.h"\n#include "envelope.h"\n#include "evening_builds.h"\n', 1)
 src = src.rstrip("\n") + "\n#undef PARTIALS\n"
 out.write_text(src, encoding="utf-8")

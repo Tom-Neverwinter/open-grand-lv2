@@ -1,0 +1,282 @@
+/* The instruments' looks. The markup is in faces.js. */
+body { transition: background-color .4s; }
+#scroller { padding: 4px 0 10px; }
+#stage { position: relative; min-width: min(var(--widest), calc(var(--wide) * 20px)); max-width: var(--widest); margin: 0 auto; user-select: none; -webkit-user-select: none; border-radius: 10px; --wood: #3a2416; color: #e9dcc0; box-shadow: 0 18px 40px #0008; }
+#stage .keys { position: relative; flex: 1; touch-action: none; cursor: pointer; }
+#stage .bars { position: absolute; inset: 0; touch-action: none; cursor: pointer; }
+#stage .art, #stage .art svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+#stage .white { background: linear-gradient(#cfc8b8, #f6f1e4 12%, #f1ecdf 88%, #cbc4b3); border-color: #6d675b; box-shadow: inset -1px 0 #fff8; }
+#stage .black { background: linear-gradient(90deg, #000, #34322f 22%, #1b1a19 78%, #000); box-shadow: 0 5px 5px #0007, inset 0 -9px #0c0c0c; }
+#stage .key.on.white { background: linear-gradient(#a08a5c, var(--gold)) !important; }
+#stage .key.on.black { background: var(--gold); box-shadow: none; }
+#stage .name { font: 600 22px/1 Georgia, serif; letter-spacing: .04em; color: #e3b25c; text-align: center; white-space: nowrap; }
+#stage .slip { height: 16px; background: var(--wood); border-radius: 0 0 8px 8px; box-shadow: inset 0 3px 5px #0007; }
+#stage .fall { height: 46px; display: grid; place-items: center; background: linear-gradient(#0006, transparent 40%), var(--wood); border-bottom: 5px solid #7d1f24; }
+#stage .front { display: flex; gap: 14px; padding: 16px; height: 190px; background: var(--wood); border-radius: 10px 10px 0 0; border-top: 10px solid #0005; }
+#stage .panel-wood { flex: 1; border-radius: 6px; background: var(--inlay); box-shadow: inset 0 0 0 2px #0006, inset 0 0 0 7px #fff1, inset 4px 6px 14px #0008; }
+#stage .desk { flex: 1.6; display: grid; place-items: center; }
+/* Strings over a keyboard */
+#stage .strings { position: relative; height: 170px; overflow: hidden; border-radius: 10px 10px 0 0; }
+#stage .wires { position: absolute; top: 0; bottom: 0; }
+#stage .cheek { flex: none; background: var(--wood); box-shadow: inset 0 6px 8px #0006, inset 0 -3px 4px #0005; }
+#stage .wire { position: absolute; top: 0; bottom: 0; width: 1px; background: linear-gradient(#fff, #9a9a94); box-shadow: 1px 0 1px #0006; }
+#stage .wire.bass { width: 3px; margin-left: -1px; background: repeating-linear-gradient(#d88a4c 0 2px, #8a4a20 2px 3px); }
+#stage .wire.on { background: #fffbe0; box-shadow: 0 0 9px 2px var(--gold); animation: ring .07s linear infinite alternate; }
+@keyframes ring { from { transform: translateX(-1px); } to { transform: translateX(1px); } }
+@media (prefers-reduced-motion: reduce) { #stage * { animation: none !important; } }
+#stage .plate { background: radial-gradient(circle at 50% 118%, #0000 0 30%, #6b4a14 30.5% 31.5%, #0000 32%), repeating-linear-gradient(97deg, #0000 0 17%, #7a541a 17.3%, #ffe7a6 18%, #b98a35 19.2%, #0000 19.5%), radial-gradient(#0006 1.5px, #0000 2px) 0 0/9px 9px, linear-gradient(#a87a2b, #dcb05a 55%, #8a6120); }
+/* Pedals */
+#stage .feet { display: flex; justify-content: center; gap: 20px; padding: 12px 0 14px; }
+#stage .foot { width: 34px; height: 54px; min-height: 0; padding: 0; border: 0; border-radius: 6px 6px 17px 17px; background: linear-gradient(90deg, #8a6420, #ffe7a0 40%, #b98c36); box-shadow: 0 7px 0 #5e4313, 0 10px 12px #000a; }
+#stage .foot[aria-pressed=true] { transform: translateY(6px); box-shadow: 0 1px 0 #5e4313; filter: brightness(1.15); }
+#stage .foot[data-cc="64"]::after { content: ''; }
+#stage .feet.wide .foot { width: 280px; height: 24px; border-radius: 6px; }
+/* Grand */
+#stage.grand { --wood: linear-gradient(#26262a, #050506); background: #0a0a0c; border: 8px solid #0b0b0d; }
+#stage .felt { height: 7px; background: #7d1f24; }
+#stage.grand .fall { border-bottom-color: #8d2329; }
+/* Upright and saloon piano */
+#stage.upright { --wood: repeating-linear-gradient(91deg, #0000 0 7px, #0002 8px 9px), linear-gradient(#6d4022, #4a2812); --inlay: repeating-linear-gradient(3deg, #0000 0 9px, #2a120455 11px), linear-gradient(120deg, #8a5430, #6a3b1c); background: #4a2812; }
+#stage.upright .white { background: linear-gradient(#b8a67e, #efe2bd 12%, #e6d6ab 88%, #b5a276) !important; }
+#stage.honky { --wood: repeating-linear-gradient(88deg, #0000 0 11px, #0003 12px 14px), linear-gradient(#8a2a1a, #54160c); background: #54160c; }
+#stage.honky .front { padding: 10px 0 0; }
+#stage .tacks { flex: 1; background: linear-gradient(#1a0e08 0 60%, #3a2114); border-radius: 0 !important; }
+#stage .tacks .wire { width: 7px !important; margin-left: -3px !important; top: 45% !important; background: linear-gradient(#e9e2cf 0 30%, #8c2f2a 30% 42%, #b98b52 42%) !important; border-radius: 5px 5px 0 0; transition: transform .05s; }
+#stage .tacks .wire::before { content: ''; position: absolute; top: 5px; left: 1px; width: 5px; height: 5px; border-radius: 50%; background: #ffd968; }
+#stage .tacks .wire.on { transform: translateY(-14px); animation: none !important; box-shadow: none !important; }
+#stage.honky .name { font: 28px/1 Rockwell, 'Roboto Slab', Georgia, serif !important; text-transform: uppercase; color: #f5c55a !important; text-shadow: 2px 2px #2a0a04; }
+#stage.honky .white:nth-child(9n + 4) { background: linear-gradient(#a99a70, #d9c48e 14%, #cdb67c) !important; }
+/* Early keyboards: dark naturals, pale sharps */
+#stage:is(.forte, .harpsi) .white { background: linear-gradient(#0c0a09, #2c2622 12%, #1e1a17 88%, #000) !important; border-color: #000 !important; box-shadow: inset -1px 0 #5a4d42 !important; }
+#stage:is(.forte, .harpsi) .white span { color: #cdbfa8; }
+#stage:is(.forte, .harpsi, .clavi) .black { background: linear-gradient(90deg, #b7a783, #fbf4e0 25%, #e9dfc4 75%, #a89871) !important; box-shadow: 0 5px 5px #0007, inset 0 -9px #cdbf9c !important; }
+#stage:is(.forte, .harpsi, .clavi) .black span { color: #3a2f22; }
+#stage:is(.forte, .harpsi, .clavi) .key.on { background: var(--gold) !important; }
+#stage.clavi .white { background: linear-gradient(#7a5a34, #c89d62 12%, #b98c50 88%, #7a5a34) !important; }
+#stage .board { background: radial-gradient(circle at 78% 60%, #3a1f0c 0 12px, #a8743a 13px 17px, #3a1f0c 18px 20px, #0000 21px), repeating-linear-gradient(90deg, #0000 0 9px, #a06a2c33 10px), linear-gradient(#e6bd80, #c99552); }
+#stage.forte { --wood: repeating-linear-gradient(2deg, #0000 0 8px, #5a240f44 10px), linear-gradient(#a85a30, #84401d); background: #84401d; }
+#stage.clavi { --wood: linear-gradient(#a67b48, #7c5729); background: #7c5729; }
+#stage .knees .foot { width: 90px; height: 26px; border-radius: 4px 4px 14px 14px; background: #6b3014; box-shadow: 0 5px 0 #3f1a09; }
+#stage .painted { background: radial-gradient(circle at 80% 58%, #8a2f23 0 7px, #e6bf62 8px 13px, #8a2f23 14px 16px, #e6bf62 17px 20px, #0000 21px), radial-gradient(circle at 14% 30%, #c8455a 0 5px, #3d7d4a 6px 9px, #0000 10px), radial-gradient(circle at 34% 74%, #4b6fb5 0 5px, #3d7d4a 6px 9px, #0000 10px), radial-gradient(circle at 56% 26%, #e0a03a 0 5px, #3d7d4a 6px 9px, #0000 10px), linear-gradient(#ecd2a0, #d2a967); border: 6px solid #e6bf62; }
+#stage.harpsi { --wood: linear-gradient(#1f5a52, #123b36); background: #123b36; border: 6px solid #e6bf62; }
+#stage.harpsi .fall { background: #efe0b8 !important; box-shadow: inset 0 0 0 5px #a9322a, inset 0 0 0 7px #e6bf62; }
+#stage.harpsi .name { color: #6d1c16 !important; letter-spacing: .3em !important; }
+/* Toy piano */
+#stage.toy { --wood: linear-gradient(#e0342f, #a81c1c); padding: 0 0 12px; background: #c92823; border-radius: 26px !important; }
+#stage.toy .toplid { position: relative !important; height: 120px !important; }
+#stage.toy .rods { position: absolute; top: 48px; left: 0; right: 0; height: 70px; }
+#stage.toy .wire { width: 4px !important; background: linear-gradient(90deg, #7f8790, #fff, #8e969f) !important; border-radius: 0 0 3px 3px; }
+#stage.toy .name { font: 700 24px/1 'Comic Sans MS', 'Chalkboard SE', cursive !important; color: #ffd23f !important; }
+#stage.toy .white { border-radius: 0 0 9px 9px; }
+#stage.toy .white:nth-child(12n + 1) { box-shadow: inset 0 -12px #e0342f99 !important; } #stage.toy .white:nth-child(12n + 5) { box-shadow: inset 0 -12px #ffd23f !important; } #stage.toy .white:nth-child(12n + 8) { box-shadow: inset 0 -12px #3a9ae0aa !important; }
+#stage.celesta { --wood: linear-gradient(#c9a878, #9c7a4a); --inlay: radial-gradient(ellipse at 50% 50%, #e8cfa2, #b99360); background: #9c7a4a; }
+#stage.celesta .name { color: #4a3114 !important; font-style: italic; }
+/* Knobs */
+#stage .knob { display: inline-grid; justify-items: center; gap: 5px; font-size: 13px; }
+#stage .knob b { font-weight: 500; }
+#stage .dial { position: relative; }
+#stage .knob .dial { width: 46px; height: 46px; border-radius: 50%; background: conic-gradient(#555, #ddd, #666, #eee, #555, #ddd, #666, #eee, #555); box-shadow: 0 3px 6px #000a; }
+#stage .knob .dial::before { content: ''; position: absolute; inset: 5px; border-radius: 50%; background: linear-gradient(#f2d8 0 0) 50% 2px/3px 12px no-repeat, #17171a; background-color: #17171a; background-image: linear-gradient(#fff, #fff); rotate: calc(-135deg + 270deg * var(--at)); }
+#stage .dial input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
+#stage .dial:focus-within { outline: 2px solid var(--gold); outline-offset: 3px; }
+#stage .rail { display: flex; align-items: center; gap: 22px; }
+/* Electric pianos */
+/* Rhodes, Wurlitzer, CP-80: pictures as wide as the case, the controls on them in shares of that width */
+#stage:is(.rhodes, .wurli, .cp80) { --wood: #1c1c20; background: none; box-shadow: none; border-radius: 0; }
+#stage:is(.rhodes, .wurli, .cp80) :is(.top, .apron, .under, .fallboard) { position: relative; container-type: inline-size; margin-bottom: -1px; }
+#stage:is(.rhodes, .wurli, .cp80) .art { filter: none; } #stage:is(.rhodes, .wurli, .cp80) .set { position: absolute; translate: -50% -50%; display: block; } #stage:is(.rhodes, .wurli, .cp80) .set b { display: none; }
+#stage:is(.rhodes, .wurli, .cp80) .row { background: #050506; }
+#stage:is(.rhodes, .wurli, .cp80) .cheek { background: linear-gradient(90deg, #fff2, #0000 12% 80%, #000a), var(--vinyl), linear-gradient(#17181b, #2d2e33 30%, #1b1c1f); box-shadow: inset 0 9px 10px -4px #000c, inset 0 -2px 3px #000; } #stage:is(.rhodes, .wurli, .cp80) .keys + .cheek { background: linear-gradient(270deg, #fff2, #0000 12% 80%, #000a), var(--vinyl), linear-gradient(#17181b, #2d2e33 30%, #1b1c1f); }
+#stage:is(.rhodes, .wurli, .cp80) .white { background: linear-gradient(#8f8e8a, #f3f3ef 7%, #fcfcf9 60%, #f1f1ec 91.5%, #a9a9a4 92%, #dcdcd6 93%, #c3c3bd); border-color: #55554f; }
+#stage:is(.rhodes, .wurli, .cp80) .black { background: linear-gradient(#0000 86%, #000 87%, #26262a 88%, #111 100%), linear-gradient(90deg, #000, #4a4a50 16%, #1f1f22 30% 74%, #000); }
+#stage:is(.rhodes, .wurli, .cp80) .under { display: block; padding: 0; } #stage:is(.rhodes, .wurli, .cp80) .under .foot { position: absolute; left: 50%; top: 40%; translate: -50%; width: 3.1cqw; height: 3.3cqw; border-radius: .3cqw .3cqw .7cqw .7cqw; background: linear-gradient(#0008, #0000 25% 82%, #fff9 84%, #5d6369 88%), linear-gradient(90deg, #6d7379, #fff 38%, #a5abb1 70%, #5f656b); box-shadow: 0 .3cqw 0 #26282b, 0 .5cqw .7cqw #000; } #stage:is(.rhodes, .wurli, .cp80) .under .foot[aria-pressed=true] { transform: translateY(.25cqw); box-shadow: 0 .1cqw 0 #26282b; }
+#stage:is(.rhodes, .wurli, .cp80) .under .foot::before { content: ''; position: absolute; inset: -90% -60% -40%; }
+#stage:is(.rhodes, .wurli) .set .dial { width: 3.3cqw; height: 3.3cqw; }
+#stage.rhodes .set .dial { background: repeating-conic-gradient(#000 0 5deg, #3d3d44 7deg 9deg, #000 12deg); box-shadow: 0 .25cqw .4cqw #0009, 0 0 0 .08cqw #000; }
+#stage.rhodes .set .dial::before { inset: 14%; background: linear-gradient(#fff, #fff) 50% 0/9% 46% no-repeat, radial-gradient(circle at 50% 50%, #35353b, #131316 72%); }
+#stage.wurli .set .dial { width: 3.7cqw; height: 3.7cqw; background: radial-gradient(#0000 52%, #0006 54% 58%, #0000 60%), conic-gradient(from 20deg, #7c8389, #fff, #8d949a, #eef1f3, #60676d, #fdfefe, #7a8187, #dfe3e6, #7c8389); box-shadow: .1cqw .35cqw .5cqw #0008, inset 0 0 0 .07cqw #4d5358; }
+#stage.wurli .set .dial::before { inset: 21%; background: linear-gradient(#f4f4f0, #f4f4f0) 50% 5%/9% 34% no-repeat, #0b0b0d; } #stage.wurli .set .dial::after { content: ''; position: absolute; inset: 21%; border-radius: 50%; pointer-events: none; background: radial-gradient(circle at 34% 27%, #fffc, #fff0 26%), radial-gradient(circle at 60% 80%, #fff3, #fff0 45%); }
+#stage.cp80 .knob .dial { width: 2.35cqw; height: 2.35cqw; background: linear-gradient(145deg, #fff, #8d9399 70%, #565b60); box-shadow: 0 .22cqw .4cqw #000; }
+#stage.cp80 .knob .dial::before { inset: 7%; background: linear-gradient(#0c0c0e, #0c0c0e) 50% 2%/9% 38% no-repeat, repeating-radial-gradient(#fff0 0 3%, #5d636922 4% 5%), conic-gradient(#b9bec3, #fff 9%, #aab0b5 22%, #f3f5f6 38%, #b3b9be 52%, #fff 62%, #a6acb1 76%, #f0f2f3 90%, #b9bec3); }
+#stage.cp80 .lever80 .dial { position: relative; width: 2.5cqw; height: 3cqw; border-radius: .15cqw; background: linear-gradient(90deg, #000, #1b1c1f 20% 80%, #000); box-shadow: 0 0 0 .07cqw #54585f, inset 0 .2cqw .4cqw #000; }
+#stage.cp80 .lever80 .dial::before { content: ''; position: absolute; left: 6%; right: 6%; height: 34%; bottom: calc(3% + 60% * var(--at)); border-radius: .1cqw; background: linear-gradient(#5b5e65, #2a2b2f 38%, #f2f4f5 44% 56%, #222327 62%, #0c0c0e); box-shadow: 0 .15cqw .25cqw #000; }
+#stage.cp80 .lever80 .dial input { writing-mode: vertical-lr; direction: rtl; cursor: pointer; }
+#stage.clavinet .feet .foot { background: linear-gradient(90deg, #777e86, #fff 40%, #9aa1a8) !important; box-shadow: 0 7px 0 #4a4f55, 0 10px 12px #000a !important; }
+#stage.clavinet { background: #1b1917; border: solid #8a5228; border-width: 0 26px; border-radius: 8px; }
+#stage.clavinet { --wood: #1b1917; }
+#stage.clavinet .hood { height: 150px; padding: 0 24px; display: flex; align-items: center; justify-content: space-between; background: linear-gradient(#2c2825, #1b1917); border-bottom: 4px solid #a81f1f; }
+#stage.clavinet .name { font: 700 30px/1 system-ui, sans-serif !important; color: #f0a63c !important; }
+#stage .row { display: flex; }
+#stage.clavinet .cheek:first-child { padding: 8px; background: #26221f; font-size: 13px; }
+#stage.clavinet #clavinet { display: grid; gap: 5px; } #stage.clavinet #clavinet[hidden] { display: none; }
+#stage.clavinet #clavinet select { width: 100%; min-height: 30px; padding: 2px 4px; font-size: 13px; }
+#stage.clavinet #clavinet label:has([type=checkbox]) { display: flex; gap: 7px; align-items: center; cursor: pointer; }
+#stage.clavinet #clavinet [type=checkbox] { appearance: none; width: 34px; height: 18px; margin: 0; border-radius: 3px; background: linear-gradient(90deg, #111 50%, #efe7d2 50%); border: 1px solid #000; }
+#stage.clavinet #clavinet [type=checkbox]:checked { background: linear-gradient(90deg, #f0a63c 50%, #8a5a18 50%); }
+/* The family's home keyboards. Colours were measured in photographs of their own two. */
+#stage.psr { --wood: #3b4249; --face: #343b40; --khaki: #c9bd8c; --teal: #10b3a6; --print: #d3d9da; width: 1500px; min-width: 1500px !important; max-width: none !important; background: #3b4249; border-radius: 5px 5px 3px 3px !important; }
+#stage.sixteen { --wood: #232321; --face: #282827; --khaki: #cfd0cc; --teal: #3fc39f; --print: #c4c6c2; background: #1e1e1c; }
+main:has(.psr) { max-width: 1880px; }
+#stage.psr .cheek { background: linear-gradient(#454d54, #353c42); }
+#stage.sixteen .cheek { background: linear-gradient(90deg, #111, #2a2a28 3px, #20201f); }
+#stage.psr .deck { position: relative; height: 292px; background: #15181a; border-top: 5px solid #4b545b; }
+#stage.sixteen .deck { height: 194px; background: linear-gradient(#2e2e2c, #252524); border-top: 2px solid #474744; }
+#stage.psr :is(.deck, .strip) > *, #stage.psr .plate > * { position: absolute; }
+#stage.psr .face { background: linear-gradient(100deg, #434a51, #333a3f 38%, #2f373a 62%, #373e42); box-shadow: inset 0 1px #525b61; }
+#stage.psr .panel-top { background: linear-gradient(#0a1016 5px, #0000 6px), repeating-linear-gradient(#2b3135 0 3px, #22282b 3px 4px); }
+#stage.psr .grille { background: linear-gradient(90deg, #000a, #0000 8px calc(100% - 8px), #000a), repeating-linear-gradient(#08090a 0 6px, #5b646a 6px 7px, #2d3338 7px 10px); }
+#stage.psr .rest { background: linear-gradient(#55565a, #8b8c8c 40%, #77787a); box-shadow: 0 1px #111, 0 -1px #111; }
+#stage.psr .lab { font-family: Arial, Helvetica, sans-serif; text-rendering: geometricPrecision; line-height: 1; white-space: nowrap; pointer-events: none; color: var(--print); }
+#stage.psr .khaki { color: var(--khaki); } #stage.psr .lab.teal { color: var(--teal); } #stage.psr .ink { color: #22282b; } #stage.psr .badge { color: #1d1c14; }
+#stage.psr .yamaha { color: #c3c9cb; letter-spacing: -.02em; }
+#stage.psr .upper { color: #d3d9da; } #stage.psr .lower { color: #cdb383; }
+#stage.sixteen .upper { color: #3fc39f; } #stage.sixteen .lower { color: #c4c6c2; }
+#stage.psr .chosen { color: #fff !important; text-shadow: 0 0 4px #fff9; }
+#stage.psr .logo svg { display: block; width: 100%; height: 100%; stroke: var(--teal); stroke-width: 6; } #stage.psr .logo .inner { stroke: #29423f; stroke-width: 1.1; }
+#stage.psr .rule { background: #111; } #stage.psr .rule.tick { background: #c3c9cb; } #stage.psr .rule.teal { background: #2c8c74; } #stage.psr .rule.dark { background: #333b3e; } #stage.psr .rule.groove { background: #15191b; box-shadow: 1px 1px #4b545a; }
+#stage.psr .point { background: var(--print); } #stage.psr .bead { border-radius: 50%; background: var(--teal); }
+#stage.psr .bank.silver { background: #c6cbcd; } #stage.psr .bank.gold { background: #c9ab57; } #stage.psr .bank.green { background: #2ec5a1; }
+#stage.psr .arrow { width: 0 !important; height: 0; border: 3px solid #0000; border-top: 0; border-bottom: 5px solid var(--khaki); } #stage.psr .arrow.down { border-bottom: 0; border-top: 5px solid var(--khaki); }
+#stage.psr .plate { background: linear-gradient(#b3bdbf, #9ca8aa); } #stage.sixteen .plate { background: linear-gradient(#97948b, #85827a); }
+#stage.psr .pcm { background: #d0b04c; }
+#stage.psr .led { border-radius: 1px; background: #4a1f25; box-shadow: 0 0 0 1px #1a1d1f; } #stage.psr :not(.dead) > .led.lit { background: #ff4336; box-shadow: 0 0 0 1px #1a1d1f, 0 0 8px #ff4336; }
+/* Buttons: flat matt bars in a black slot */
+#stage.psr .psr-button { min-height: 0; padding: 0; border: 0; border-radius: 1px; background: linear-gradient(#fff3, #0000 25% 80%, #0003) var(--cap); box-shadow: 0 0 0 2px #14181a, 0 3px 0 1px #0c0f10; }
+#stage.sixteen .psr-button { box-shadow: 0 0 0 1.5px #0c0c0b, 0 3px 0 1px #050505; }
+#stage.psr .psr-button::after { content: ''; position: absolute; inset: -6px -4px; }  /* easier to hit */
+#stage.psr .psr-button:active { transform: translateY(1px); box-shadow: 0 0 0 2px #0a0c0d; }
+#stage.psr .green.psr-button { --cap: #06b487; } #stage.psr .blue { --cap: #8b9bcd; } #stage.psr .red { --cap: #e85f4f; } #stage.psr .amber { --cap: #e3b038; } #stage.psr .cream { --cap: #c4c191; }
+#stage.sixteen .green.psr-button { --cap: #35c06c; } #stage.sixteen .blue { --cap: #a5a5b6; } #stage.sixteen .red { --cap: #f64b36; } #stage.sixteen .amber { --cap: #fba21a; } #stage.sixteen .cream { --cap: #bdb272; } #stage.psr .olive { --cap: #6b6748; }
+#stage.psr .psr-button[aria-pressed=true] { background: linear-gradient(#fff8, #fff4) var(--cap); box-shadow: 0 0 0 1px #14181a, 0 0 0 2px #fff, 0 0 7px var(--cap); }
+/* Sliders. PSR-36: a tall ribbed cap with a line along its top. PSR-16: a short one with three ribs */
+#stage.psr .slot { background: linear-gradient(90deg, #0b0d0e 0 35%, #30363a 36%, #4a5157 80%, #2b3135); box-shadow: inset 0 4px 4px #000a, 0 0 0 1px #1b1f22; cursor: ns-resize; touch-action: none; }
+#stage.sixteen .slot { background: linear-gradient(90deg, #1b1b1a 0 38%, #000 38% 62%, #1b1b1a 62%); box-shadow: inset 0 5px 3px #000, 0 0 0 1px #111; }
+#stage.psr .slot::before { content: ''; position: absolute; inset: 0 -4px; }
+#stage.psr .cap { position: absolute; left: 0; right: 0; border-top: 2px solid #e4e2cf; background: linear-gradient(90deg, #0006, #0000 20% 75%, #0008), repeating-linear-gradient(#2c3338 0 2px, #171b1e 2px 3.5px); box-shadow: 0 -2px 2px #0009, 0 2px 3px #000; }
+#stage.psr .cap.pink { border-top-color: #e0a79f; } #stage.psr .cap.teal-line { border-top-color: #58c4b1; }
+#stage.sixteen .cap { left: -1px; right: -1px; border: 0; border-radius: 1px; background: linear-gradient(#0000 9px, #77756f 9px 10.500px, #0000 10.500px 16px, #a5a39b 16px 18px, #0000 18px 24px, #77756f 24px 25.500px, #0000 25.500px), linear-gradient(90deg, #22211f, #484743 30% 70%, #1b1a19); box-shadow: 0 2px 4px #000, 0 -1px #5a5953; }
+#stage.psr .slot input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; writing-mode: vertical-lr; direction: rtl; pointer-events: none; }
+#stage.psr .slot:has(:focus-visible) { outline: 2px solid #7dffe0; }
+#stage.psr .strip { position: relative; height: 38px; background: linear-gradient(#0c0f11 3px, #58616a 3px 4px, #3f474e 5px, #333a40); }
+#stage.sixteen .strip { height: 28px; background: linear-gradient(#050505 2px, #63635f 2px 3px, #232321 4px); }
+#stage.psr .marks { bottom: 0; height: 15px; }
+#stage.psr .over { position: absolute; transform: translateX(-50%); font: 600 9px/14px Arial, sans-serif; color: var(--print); white-space: nowrap; } #stage.psr .over small { font-size: 7px; } #stage.psr .over b { position: absolute; left: 3px; top: 0; font-size: 8px; line-height: 14px; }
+#stage.psr .over svg { display: block; width: 18px; height: 15px; fill: none; stroke: #dfe4e5; stroke-width: 1; stroke-linejoin: round; stroke-linecap: round; } #stage.psr .over text { fill: #dfe4e5; stroke: none; font: 700 9px Arial, sans-serif; }
+#stage.sixteen .cheek:first-child { background: repeating-linear-gradient(#050504 0 9px, #3b3b38 9px 11px, #1d1d1b 11px 17px); box-shadow: inset -3px 0 4px #000; }
+#stage.sixteen .white { background: linear-gradient(#c9bfa4, #f6ecd2 12%, #f1e5c8 88%, #cfc3a5); }
+#stage.psr:not(.sixteen) .white { background: linear-gradient(#bfbfc0, #ecebec 10%, #e6e3e3 90%, #c4c1c1); }
+#stage.psr .black { height: 65.5%; background: linear-gradient(90deg, #000, #24282a 14%, #0d0e0f 24% 78%, #2b2f31 88%, #000); }
+/* Mallets */
+#stage:is(.marimba, .vibes, .xylo, .glock) { overflow: hidden; }
+#stage.marimba { aspect-ratio: 2.55; } #stage.vibes { aspect-ratio: 1.8; } #stage.xylo { aspect-ratio: 2; } #stage.glock { aspect-ratio: 1.6; }
+#stage .bar { display: grid; justify-items: center; align-items: end; border-radius: 4px; box-shadow: 0 5px 8px #000a; transition: transform .06s; }
+#stage .bar::before, #stage .bar::after { content: ''; position: absolute; left: calc(50% - 3px); width: 6px; height: 6px; border-radius: 50%; background: #0009; top: 12%; } #stage .bar::after { top: auto; bottom: 14%; }
+#stage .bar span { bottom: 24%; color: #fff; text-shadow: 0 1px 2px #000; }
+#stage .bar.on { transform: translateY(4px); filter: brightness(1.25); box-shadow: 0 0 0 3px var(--gold), 0 0 16px var(--gold); }
+#stage .beams { position: absolute; left: 0; right: 0; top: 15%; height: 52%; border-block: 12px solid var(--beam); }
+#stage .tube { position: absolute; border-radius: 0 0 6px 6px; background: linear-gradient(90deg, #6b4b14, #ffe59a 35%, #b98a30 70%, #5b3f10); } #stage .tube.on { filter: brightness(1.5); }
+#stage:is(.marimba, .xylo, .glock) > .name, #stage.vibes > .name { position: absolute; bottom: 14px; left: 0; right: 0; pointer-events: none; text-shadow: 0 2px 4px #000; }
+#stage.marimba { --beam: #6b3d1c; background: linear-gradient(#3a2416, #1c100a); }
+#stage.marimba .bar { background: repeating-linear-gradient(1deg, #0000 0 12px, #2a0c0644 14px), linear-gradient(90deg, #5c2213, #a4492a 40%, #6b2917); }
+#stage.vibes { --beam: #2a2d36; background: linear-gradient(#2a3042, #10131b); }
+#stage.vibes .bar { background: linear-gradient(90deg, #a98a3a, #fff0b0 35%, #d6b75d 70%, #94762c); } #stage.vibes .bar span { color: #3a2c0a; text-shadow: none; }
+#stage.vibes .tube { background: linear-gradient(90deg, #5d636c, #eef1f5 35%, #9aa1ab 70%, #4d535c) !important; }
+#stage.vibes > .rail { position: absolute; right: 26px; bottom: 16px; z-index: 2; } #stage.vibes > .feet { position: absolute; left: 24px; bottom: 14px; padding: 0 !important; z-index: 2; }
+#stage.xylo { --beam: #8a5a2c; background: linear-gradient(#4a3a28, #1f1810); }
+#stage.xylo .bar { background: repeating-linear-gradient(1deg, #0000 0 10px, #4a180a44 12px), linear-gradient(90deg, #8a3c1a, #d9783f 40%, #a04a20); }
+#stage.xylo .tube { background: linear-gradient(90deg, #5d636c, #eef1f5 35%, #9aa1ab 70%, #4d535c) !important; }
+#stage.glock { --beam: #7d1f2a; background: linear-gradient(#5a1822, #3a0d15); border: 14px solid #1a1a1d; }
+#stage.glock .tube { display: none; } #stage.glock .bar { background: linear-gradient(100deg, #8d96a0, #fff 38%, #c3cad2 62%, #7e8791); border-radius: 2px; } #stage.glock .bar span { color: #222; text-shadow: none; }
+#stage.chimes { aspect-ratio: .78; background: linear-gradient(90deg, #6b6f76 0 1.2%, #0000 1.2% 98.8%, #6b6f76 98.8%), linear-gradient(#2e261d, #14100c); }
+#stage .rack { position: absolute; z-index: 3; top: 9%; left: 0; right: 0; height: 20px; border-radius: 5px; background: linear-gradient(#f5e6b0, #9c7a2c); box-shadow: 0 5px 8px #000a; pointer-events: none; } #stage .rack.low { top: 88%; }
+#stage .pipe { border-radius: 9px 9px 3px 3px; background: linear-gradient(90deg, #7a5a18, #fff3c0 32%, #d9b24f 60%, #6d4e12); z-index: 1; box-shadow: 4px 8px 10px #000a; transform-origin: top; } #stage .pipe.sharp { z-index: 0; filter: brightness(.72); }
+#stage .pipe.on { filter: brightness(1.35); animation: sway .5s ease-out; } @keyframes sway { 30% { rotate: .9deg; } 65% { rotate: -.6deg; } }
+#stage .pipe span { color: #3a2a08; bottom: 14px; } #stage.chimes .feet { position: absolute; bottom: 0; left: 0; right: 0; padding: 0 !important; z-index: 4; } #stage.chimes .foot { height: 40px !important; }
+#stage.kalimba { aspect-ratio: .74; border-radius: 46px 46px 80px 80px !important; background: repeating-linear-gradient(93deg, #0000 0 13px, #6b340f33 16px), linear-gradient(120deg, #d08a45, #9a5a24); box-shadow: inset 0 0 0 5px #7a4318, 0 18px 40px #0008 !important; }
+#stage .hole { position: absolute; left: 50%; top: 80%; width: 26%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: #1b0d05; box-shadow: inset 0 6px 12px #000, 0 0 0 5px #7a4318; }
+#stage .bridge { position: absolute; left: 3%; right: 3%; top: 11%; height: 18px; border-radius: 9px; background: linear-gradient(#fff, #8b929a 60%, #5c6269); box-shadow: 0 5px 7px #0007; pointer-events: none; }
+#stage .tine { border-radius: 3px 3px 16px 16px; background: linear-gradient(90deg, #7f8790, #fafcfe 40%, #a5adb6 80%, #757c85); box-shadow: 3px 6px 7px #0007; transform-origin: 50% 12%; }
+#stage .tine small { position: absolute; bottom: 24px; left: 0; right: 0; text-align: center; font-size: 13px; color: #33383e; pointer-events: none; } #stage .tine.on { background: linear-gradient(#cfd4da, var(--gold)); transform: perspective(300px) rotateX(-7deg); }
+/* Strings */
+#stage.harp { aspect-ratio: 1.24; background: none; box-shadow: none !important; }
+#stage .disc { transition: none; } #stage .disc path { transform: rotate(20deg); transition: transform .15s; } #stage .disc.turned path { transform: rotate(-55deg); stroke: #fff6d8; }
+#stage .string::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: var(--thick); translate: -50%; background: linear-gradient(90deg, #cfc5b0, #fffdf4); }
+#stage .string.red::before { background: linear-gradient(90deg, #a3182a, #ff5a68); } #stage .string.dark::before { background: linear-gradient(90deg, #27314a, #8495ba 55%, #333f5c); }
+#stage .string.wound::before { background: repeating-linear-gradient(#0000 0 2px, #0005 2px 3px), linear-gradient(90deg, #8f8a80, #f3efe6 45%, #8b867c); } #stage .string.wound.red::before { background: repeating-linear-gradient(#0000 0 2px, #0005 2px 3px), linear-gradient(90deg, #8e1524, #ff6b74 45%, #7d1220); } #stage .string.wound.dark::before { background: repeating-linear-gradient(#0000 0 2px, #0006 2px 3px), linear-gradient(90deg, #1e2740, #8a9bc0 45%, #1e2740); }
+#stage .string.on { background: none; } #stage .string.on::before { background: #fff8d0; box-shadow: 0 0 10px 2px var(--gold); animation: ring .06s linear infinite alternate; }
+#stage .string span { color: #fff; text-shadow: 0 0 4px #000, 0 0 4px #000; bottom: 40%; }
+#stage .harp-pedals { position: absolute; right: 1%; bottom: 0; display: flex; flex-wrap: wrap; gap: 6px 26px; justify-content: center; width: 420px; padding: 8px 10px 10px; border-radius: 40px 40px 8px 8px; background: linear-gradient(#5a3a17, #2c1808); border: 2px solid #d3a546; box-shadow: inset 0 2px #ffe9a855, 0 8px 14px #0009; } #stage .harp-pedals small { flex: 1 0 100%; text-align: center; font-size: 12px; color: #ecd9ab; } #stage :is(.left-foot, .right-foot) { display: flex; gap: 6px; }
+#stage .harp-pedal { width: 44px; min-height: 0; height: 88px; padding: 0 0 3px; position: relative; display: grid; align-items: end; border: 0; border-radius: 4px; background: radial-gradient(circle at 50% 15px, #0000 0), linear-gradient(90deg, #0000 38%, #0c0603 38% 62%, #0000 62%) 0 4px / 100% 62px no-repeat, linear-gradient(#e0b75c, #8a611c) 0 0 / 100% 70px no-repeat; font-size: 14px; color: #fff1cf; }
+#stage .harp-pedal i { position: absolute; left: 5px; right: 5px; top: 26px; height: 18px; border-radius: 4px 4px 9px 9px; background: linear-gradient(#0000 3px, #7a5212 3px 4px, #0000 4px 7px, #7a5212 7px 8px, #0000 8px 11px, #7a5212 11px 12px, #0000 12px), linear-gradient(90deg, #a87a28, #fff3c4 45%, #a87a28); box-shadow: 0 3px 4px #000b; transition: top .1s; } #stage .harp-pedal[data-bend="-1"] i { top: 6px; } #stage .harp-pedal[data-bend="1"] i { top: 47px; }
+#stage:is(.nylon, .steel, .uke, .banjo, .bass, .violin) { aspect-ratio: 1000 / 387; box-shadow: none !important; } #stage:is(.nylon, .steel, .uke, .banjo) { margin-bottom: 64px !important; }
+#scroller:has(.nylon, .steel, .uke, .banjo) { padding-bottom: 0; }
+#stage:is(.nylon, .steel, .uke, .banjo, .bass, .violin) > .name { position: absolute; top: 10px; left: 3%; }
+#stage .board-neck { position: absolute; background: linear-gradient(#4a2c1b, #2a170d); border-left: 7px solid #f1ead6; box-shadow: 0 7px 12px #0009; } #stage:is(.bass, .violin) .board-neck { background: linear-gradient(#2a2523, #0e0b0a) !important; border-radius: 0 8px 8px 0; }
+#stage .fret { position: absolute; background: linear-gradient(90deg, #fff, #8b8f94); min-width: 3px; } #stage .dot { position: absolute; width: 0; } #stage .dot::before { content: ''; position: absolute; width: 14px; height: 14px; margin: -7px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #c5d3d6); }
+#stage .line { position: absolute; pointer-events: none; z-index: 2; } #stage .line::before { content: ''; position: absolute; left: 0; right: 0; height: var(--thick, 1.5px); translate: 0 -50%; background: linear-gradient(#fff, #a8925e); box-shadow: 0 3px 3px #0008; }
+#stage .line.on::before { background: #fff6cf; box-shadow: 0 0 10px 1px var(--gold); animation: shake .06s linear infinite alternate; } @keyframes shake { from { margin-top: -1.5px; } to { margin-top: 1.5px; } }
+#stage .cell { position: absolute; background: none; z-index: 3; } #stage .cell span { bottom: auto; top: calc(50% - 9px); color: #fff; text-shadow: 0 0 4px #000, 0 0 3px #000; z-index: 4; }
+#stage .cell:hover { background: #fff2; } #stage .cell.on:not(.pluck)::after, #stage .cell.held::after { content: ''; position: absolute; left: calc(50% - 9px); top: calc(50% - 9px); width: 18px; height: 18px; border-radius: 50%; background: var(--gold); box-shadow: 0 2px 4px #000a; }
+#stage .cell.mute { opacity: .3; }
+#stage .chords { position: absolute; left: 0; right: 0; top: 100%; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding-top: 10px; } #stage .chords button { min-width: 48px; padding: 6px 10px; } #stage .chords small { font-size: 14px; margin-right: 8px; }
+#stage.koto { aspect-ratio: 4.3; background: repeating-linear-gradient(1deg, #0000 0 15px, #7a431544 18px), linear-gradient(#d49a5c, #a8692f); border-radius: 34px 22px 22px 34px / 50% !important; border: 7px solid #5a2f12; }
+#stage .ji { position: absolute; z-index: 4; pointer-events: none; } #stage .ji::before { content: ''; position: absolute; left: -7px; top: 0; bottom: 0; width: 14px; background: linear-gradient(90deg, #fffdf2, #d8caa6); clip-path: polygon(50% 0, 100% 100%, 65% 100%, 50% 60%, 35% 100%, 0 100%); filter: drop-shadow(2px 2px 1px #0008); }
+#stage.koto small { position: absolute; font-size: 13px; color: #3a1c08; display: grid; align-items: center; } #stage.koto .note-line { position: absolute; top: calc(100% + 14px); left: 0; right: 0; text-align: center; font-size: 14px; } #stage.koto { margin-bottom: 44px; }
+#stage.koto .press { background: linear-gradient(#0000, #0000) !important; } #stage.koto .press:hover { background: #fff3 !important; }
+#stage.dulcimer { aspect-ratio: 2.3; box-shadow: none !important; }
+#stage .pair { position: absolute; pointer-events: none; } #stage .pair::before { content: ''; position: absolute; left: 0; right: 0; height: 5px; translate: 0 -50%; border-block: 1.5px solid #fffbe8; filter: drop-shadow(0 2px 1px #0009); } #stage .course.on::after { display: none !important; } #stage .pair.on::before { border-color: #fff; background: var(--gold); animation: shake .06s linear infinite alternate; }
+#stage .dulcimer-bridge { position: absolute; background: repeating-linear-gradient(#2a140a 0 9px, #f3ead2 9px 12px); box-shadow: 4px 0 5px #0006; pointer-events: none; z-index: 4; }
+@media (pointer: coarse) {
+  #stage { min-width: calc(var(--wide) * 40px); }
+  #stage .keys { max-height: 230px; }
+  #stage:is(.kalimba, .chimes, .glock) { min-width: min(100%, var(--widest)); }
+  #stage.harp { min-width: 1000px; }
+}
+@media (max-height: 500px) { #stage .keys { height: 130px; aspect-ratio: auto !important; } #stage :is(.strings, .front, .hood) { height: 60px; } }
+.in-daw :is(#player, #phrase, #run, #connect, #listen, #rag, footer) { display: none !important; }
+.in-daw main { padding-top: 6px; } .in-daw #status { display: none; }
+#stage .across { position: relative; height: 150px; border-radius: 8px 8px 0 0; background: repeating-linear-gradient(1deg, #0000 0 11px, #8a5a2a33 13px), linear-gradient(#e0b67a, #c39250); }
+#stage .across .line { left: 3%; right: 3%; } #stage .across .line::before { height: 1px; }
+#stage.clavi .soundboard { background: radial-gradient(circle at 45% 48%, #3a1f0c 0 16px, #a8743a 17px 22px, #3a1f0c 23px 25px, #0000 26px), linear-gradient(100deg, #0000 72%, #4a2a12 72% 74%, #0000 74%), linear-gradient(#e0b67a, #c39250); }
+/* Swipe beside the strings or bars to reach the rest of a wide instrument. */
+@media (pointer: coarse) { #scroller:not(:has(.keys)), #scroller:has(.psr) { overflow-x: auto; } }
+
+/* The purple toy guitar */
+#stage.purple { aspect-ratio: 1000 / 387; box-shadow: none !important; container-type: inline-size; }
+#stage .toy-key::before { content: ''; position: absolute; inset: 0; margin: auto; width: 1cqw; height: 4.1cqw; border-radius: .5cqw; background: var(--c); box-shadow: inset 0 0 0 1px #0004, inset 3px 3px 4px #fff7, 2px 4px 4px #0008; rotate: 21deg; }
+#stage .toy-key.on::before { filter: brightness(1.35); translate: 0 2px; box-shadow: 0 0 14px var(--c); }
+#stage .toy-key span { bottom: 1% !important; color: #ffe98a; font-weight: 700; font-size: max(8px, 1.1cqw); }
+#stage .toy-key small { position: absolute; top: 3%; left: 0; right: 0; text-align: center; font-size: 1cqw; color: #fff; pointer-events: none; }
+#stage :is(.toy-key, .toy-button).green { --c: #58c53a; } #stage :is(.toy-key, .toy-button).red { --c: #e8342c; } #stage :is(.toy-key, .toy-button).yellow { --c: #ffd21f; } #stage :is(.toy-key, .toy-button).blue { --c: #2a7de0; }
+#stage .toy-key { position: absolute; background: none !important; box-shadow: none !important; }
+#stage .toy-button { position: absolute; padding: 0; border: 0; border-radius: 50%; background: radial-gradient(circle at 35% 28%, #fff9, #fff0 45%), var(--c); box-shadow: 0 0 0 3px #2a0c5c, 0 6px 8px #0009, inset 0 -5px 8px #0004; z-index: 2; }
+#stage .toy-button path { fill: #0002; stroke: #0004; stroke-width: 1.5; }
+#stage .toy-button:active { translate: 0 3px; } #stage .toy-button[aria-pressed=true] { box-shadow: 0 0 0 3px #fff, 0 0 22px var(--c); }
+#stage .lever { position: absolute; z-index: 2; } #stage .lever b { display: none; } #stage .lever .dial { width: 100%; height: 100%; border-radius: 50%; }
+#stage .lever .dial::before { content: ''; position: absolute; left: calc(30% + 26% * var(--at)); top: 41%; width: 1.5cqw; height: 1.5cqw; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3a8, #f2c411 60%); box-shadow: 0 2px 4px #000a; }
+
+/* The computer keys that play the notes, as keycaps so that nobody takes them for note names. Off until asked for, and never on phones. */
+.key span { display: none; }
+.letters .key span:not(:empty) { display: block; width: fit-content; min-width: 15px; margin: 0 auto; padding: 0 2px; box-sizing: border-box; border: 1px solid #8a8d92; border-bottom-width: 3px; border-radius: 4px; background: #f6f6f4 !important; color: #1c1d20 !important; font: 700 11px/14px system-ui, sans-serif !important; text-shadow: none !important; z-index: 5; }
+.letters .black span:not(:empty) { left: -4px; right: -4px; }
+@media (hover: none) and (pointer: coarse) { #letters, .letters .key span:not(:empty) { display: none; } }
+/* The PSRs' plate of songs, and the plate brought close */
+#stage.psr .songs { min-height: 0; padding: 4px 5px; border: 1px solid #80868a; border-radius: 2px; background: linear-gradient(120deg, #c9cfd1, #9fa8ab 55%, #bcc4c6); box-shadow: 0 1px 3px #000a; overflow: hidden; text-align: left; line-height: 1; cursor: zoom-in; }
+#stage.sixteen .songs { background: linear-gradient(120deg, #55554f, #3b3b37 60%, #4b4b46); border-color: #77766d; }
+#stage.psr .songs b { display: block; font: 700 8px/9px Arial, sans-serif; color: #14181a; letter-spacing: .1em; } #stage.psr .songs i { display: block; font: 600 5px/6px Arial, sans-serif; color: #2b3235; white-space: nowrap; }
+#stage.sixteen .songs b { color: #58d0b0; } #stage.sixteen .songs i { color: #c4c6c2; } #stage.psr .songs:hover { outline: 1px solid #fff; }
+#songs { width: min(460px, 94vw); padding: 0; border: 0; border-radius: 8px; background: none; color: #14181a; } #songs::backdrop { background: #000a; }
+#songs > div { padding: 20px 26px 22px; border: 2px solid #80868a; border-radius: 8px; background: linear-gradient(120deg, #d6dbdd, #a9b2b5 55%, #c6cdcf); box-shadow: 0 0 0 100vmax #0000; }
+#songs.sixteen > div { background: linear-gradient(120deg, #4d4d48, #33332f 60%, #43433e); color: #e2e3df; border-color: #77766d; }
+#songs h2 { margin: 0 0 4px; font: 800 24px/1.2 Arial, sans-serif; } #songs h3 { margin: 14px 0 4px; font: 600 13px/1.3 Arial, sans-serif; opacity: .8; }
+#songs button { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; width: 100%; min-height: 40px; padding: 8px 12px; margin: 3px 0; border: 1px solid #0004; border-radius: 4px; background: #ffffff38; color: inherit; font: 600 17px/1.2 Arial, sans-serif; text-align: left; } #songs button b::before { content: '▶'; margin-right: 10px; font-size: 12px; } #songs button[aria-pressed=true] { background: #06b487; color: #06231b; } #songs button[aria-pressed=true] b::before { content: '■'; } #songs small { font: 14px Arial, sans-serif; } #songs .close { justify-content: center; margin-top: 16px; }
+
+/* The kids' xylophone */
+#stage.kids { container-type: inline-size; aspect-ratio: 1.786; overflow: hidden; background: radial-gradient(circle at 50% 30%, #8fd8e8, #4fb3cc); border-radius: 22px; }
+#stage.kids .art, #stage.kids .art svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#stage .kid-bar { position: absolute; border-radius: 1.4cqw; background: linear-gradient(100deg, #fff0 20%, #ffffff8c 34%, #fff0 50%), var(--c); box-shadow: inset 0 0 0 2px #0002, inset 0 -5px 8px #0003, 0 6px 7px #0007; transition: transform .06s; }
+#stage .kid-bar::before, #stage .kid-bar::after { content: ''; position: absolute; left: 50%; width: 1.9cqw; height: 1.9cqw; translate: -50% -50%; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #b9c0c8 55%, #6d757e); box-shadow: 0 1px 3px #0008; top: 21%; }
+#stage .kid-bar::after { top: 79%; }
+#stage .kid-bar small { position: absolute; inset: 0; display: grid; place-items: center; font: 800 5cqw/1 'Comic Sans MS', 'Chalkboard SE', cursive; color: #fff; text-shadow: 0 2px 0 #0005; pointer-events: none; }
+#stage .kid-bar span { bottom: 8%; color: #fff; text-shadow: 0 1px 2px #000; }
+#stage .kid-bar.on { transform: translateY(3px) scale(1.02); filter: brightness(1.2); box-shadow: 0 0 0 4px #fff, 0 0 24px var(--c); }

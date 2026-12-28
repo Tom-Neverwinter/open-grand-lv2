@@ -1,5 +1,6 @@
 #pragma once
-// A theatre organ after the Conn Trinidad 553: two manuals, pedals, 36 tabs, Leslie and rhythm.
+// Theatre organs after the Conn Trinidad 553, Theatrette 552 and Minuet 544: two manuals, pedals, tabs,
+// Leslie and rhythm. The 552 and 544 are the ones in the manual. The 553 adds estimates to them.
 // [p. N] is a printed page of the Conn Minuet 544 / Theatrette 552 Type 1 service manual.
 // docs/conn-sources.md lists every number with its page, its sum and how sure it is. The 553 layout is
 // inferred from the visual reference in README.md. No 553 circuit was verified.
@@ -14,14 +15,16 @@
 
 class Organ {
 public:
-    static constexpr int TABS = 48;  // 36 tabs, then 12 rocker switches
+    static constexpr int TABS = 49;  // 36 tabs, then 12 rocker switches, then a tab that only the older models have
     // The controller number of each, in panel order from left to right.
     static constexpr uint8_t tabs[TABS] = {14, 15, 20, 21, 22, 23,  24, 25, 26, 27, 28,  29, 30, 31,  85, 86, 87, 89,
         90, 102, 103, 104, 105, 106,  107, 108, 109, 110,  111, 112, 113, 114, 115, 116, 117, 118,
-        70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81};
+        70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81,  83};
     enum { RHYTHM = 3, TEMPO = 9, MODIFIER = 82 };
 
     float tuning = 1, tone = 0;
+    float wheel = 0;     // modulation, 0 to 1: turns the Leslie from slow to fast. At rest the tabs decide
+    bool older = false;  // the 552 and 544. They differ only in the range of the solo keyboard, which is not enforced
     float swing[88] = {};
 
     void init(int sampleRate) {
@@ -75,11 +78,14 @@ public:
         const bool repeating = on[TIBIA_REPEAT];
         // [p. 12] C711/Q710 select the lowest pedal. Per-pitch release tails are a DSP approximation.
         const int foot = int(std::find(std::begin(held[2]), std::end(held[2]), true) - std::begin(held[2]));
-        for (int i = 0; i < TABS; i++) if (on[i] && stops[i].bus != NONE) {
+        for (int i = 0; i < TABS; i++) if (on[i] && stops[i].bus != NONE && has(i)) {
             const Stop& s = stops[i];
+            // [p. 5] Fig. 2: no generator below note 18, and the chime starts at note 30
+            const int lowest = !older || s.manual == 2 ? 12 : i == CHIME ? 53 : 41;
             for (int m = s.manual == 2 ? foot : 21; m <= (s.manual == 2 ? std::min(foot, 108) : 108); m++) {
                 if (!held[s.manual][m]) continue;
                 auto add = [&](int p) {
+                    if (p < lowest) return;
                     p = std::max(p, 12);
                     // [p. 5] Fig. 2, the 552's keying chart, folds down an octave above notes 85 and 73.
                     while (p > (s.bus == TIBIA ? 108 : 96)) p -= 12;  // the organ has no generators above these
@@ -101,7 +107,8 @@ public:
         // both together is Conn's 6.4 Hz. The slow speed and the depths are estimates.
         float time[128], bent = 0, swell[128], again[128];
         const bool light = on[TREMOLO_L], heavy = on[TREMOLO_F];
-        const float bend = modifier == NO_TREM ? 0 : light && heavy ? .0075f : heavy ? .006f : light ? .0025f : 0;
+        const bool chime = older && on[CHIME];  // [p. 6, 9] stops the tremolo, and has the longest decay
+        const float bend = modifier == NO_TREM || chime ? 0 : light && heavy ? .0075f : heavy ? .006f : light ? .0025f : 0;
         const float strummed = 1 - follow(.05f);
         const float beatRate = light && heavy ? 6.4f : 5.2f;
         for (int i = 0; i < n; i++) {
@@ -123,7 +130,7 @@ public:
         // normalization below is an approximation. Do not use it as a bench voltage.
         const float contact = follow(.0015f), open = follow(.0122f), close = follow(.068f), linger = follow(1.5f);
         const bool fast = on[FAST_ATTACK];  // charges from 80 V, clamped at the usual level
-        const float knee = on[SUSTAIN_LONG] ? 20 / 28.f : on[SUSTAIN_REVERB] ? 14 / 28.f : 0;
+        const float knee = chime ? 9 : on[SUSTAIN_LONG] ? 20 / 28.f : on[SUSTAIN_REVERB] ? 14 / 28.f : 0;
         // [p. 61] 47K x .56 uF = 26 ms. The releases are estimates.
         const float footOpen = follow(.026f), footClose = follow(on[PEDAL_SUSTAIN] ? .5f : .05f);
         for (int p = 12; p <= 108; p++) {
@@ -220,7 +227,10 @@ private:
     enum Modifier { NORMAL, NO_TREM, BRIGHT, TIBIA_ONLY, MELLOW, FULL };
     // Tabs that are not stops, and the rockers
     enum { PEDAL_SUSTAIN = 5, ACCOMP_4 = 10, TREMOLO_L = 14, TREMOLO_F, LESLIE_FAST, LESLIE_SLOW, SOLO_16 = 24, UNISON_OFF, SOLO_4,
-           PIANO_TAB = 38, GUITAR_TAB, HARPSICHORD_TAB, SINGLE_TOUCH = 42, TIBIA_REPEAT, CHORUS, FAST_ATTACK, SUSTAIN_REVERB, SUSTAIN_LONG };
+           PIANO_TAB = 38, GUITAR_TAB, HARPSICHORD_TAB, SINGLE_TOUCH = 42, TIBIA_REPEAT, CHORUS, FAST_ATTACK, SUSTAIN_REVERB, SUSTAIN_LONG, CHIME };
+    // [p. 30-35] Figs. 20-33. The 552 and 544 lack the pedal flute, accompaniment nazard, clarinet, kinura
+    // and tibias 5 1/3, 1 3/5 and 1. Whether the 553 has a Chime Harmonic is not known.
+    bool has(int i) const { return older ? i != 3 && i != 13 && i != 19 && i != 27 && i != 30 && i != 34 && i != 35 : i != CHIME; }
     struct Stop { int8_t manual; Bus bus; int8_t offset; float gain; };
     static constexpr Stop stops[TABS] = {
         // Pedal: tuba 16, diapason 16, bourdon 16, flute 8, string bass 8, sustain. The tuba, diapason
@@ -243,6 +253,8 @@ private:
         {0, BANJO, -12, 1}, {0, MANDOLIN, 12, 1}, {0, PIANO, -12, 1}, {0, GUITAR, -12, 1}, {0, HARPSICHORD, 0, .7f}, {0, HARP, 12, 1},
         // Single touch, tibia repeat, chorus, fast tibia attack, tibia sustain reverb and long
         {0, NONE, 0, 0}, {0, NONE, 0, 0}, {0, NONE, 0, 0}, {0, NONE, 0, 0}, {0, NONE, 0, 0}, {0, NONE, 0, 0},
+        // Chime harmonic: [p. 5] four semitones up. Its level is an estimate.
+        {0, TIBIA, 4, 1},
     };
     struct Voicing { float hz, q, low, band, high; };
     // Estimated filter shapes. A level match alone cannot determine harmonic content.
@@ -304,7 +316,7 @@ private:
     static float wrap(float x) { return x - std::floor(x); }
     float follow(float seconds) const { return 1 - std::exp(-1 / (seconds * rate)); }
     // Turns a second. Both tabs up stop the Leslie.
-    float leslie() const { return on[LESLIE_FAST] ? 6.6f : on[LESLIE_SLOW] ? .8f : 0; }
+    float leslie() const { return wheel > 0 ? .8f + 5.8f * wheel : on[LESLIE_FAST] ? 6.6f : on[LESLIE_SLOW] ? .8f : 0; }
     // Reads a row of the chart. Its columns are a fourth and a fifth apart by turns.
     static float chart(int row, int p) {
         const float* db = levels[row];

@@ -8,15 +8,15 @@
 :root { color-scheme: dark; --bg: #0d0f12; --panel: #1a1e24; --line: #39414d; --text: #e9e7e1; --dim: #a4adb8; --gold: #e3b25c; --felt: #7d1f24; }
 * { box-sizing: border-box; }
 body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text); font: 16px/1.45 system-ui, sans-serif; }
-main { max-width: 1240px; margin: 0 auto; padding: 24px 16px 32px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
-header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-h1 { font: 600 30px/1.1 Georgia, serif; margin: 0 auto 0 0; }
+main { max-width: 1240px; margin: 0 auto; padding: 6px 16px 24px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+header { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+header button, header select { min-height: 32px; padding: 3px 10px; font-size: 14px; }
 button, select { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 8px 14px; min-height: 40px; cursor: pointer; }
 button:hover { border-color: var(--dim); }
 button[aria-pressed=true] { background: var(--gold); border-color: var(--gold); color: #1b1407; }
 :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-#chooser { display: grid; grid-template-columns: 48px minmax(0, 420px) 48px; gap: 8px; }
-#chooser button { padding: 0; font-size: 24px; line-height: 1; }
+#chooser { flex: 1 1 260px; max-width: 340px; display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; gap: 4px; }
+#chooser button { padding: 0; font-size: 20px; line-height: 1; }
 #chooser select { width: 100%; font-weight: 600; }
 summary { cursor: pointer; padding: 8px 0; color: var(--gold); width: max-content; }
 #controls { padding-top: 8px; }
@@ -41,6 +41,7 @@ summary { cursor: pointer; padding: 8px 0; color: var(--gold); width: max-conten
 #rail, #rockers, #pistons { display: flex; gap: 3px; overflow-x: auto; padding: 2px 2px 6px; }
 #rail .tab { flex: 0 0 46px; height: 66px; border-radius: 3px 3px 22px 22px; white-space: pre-line; background: linear-gradient(var(--lamp, transparent), transparent 55%), var(--colour); }
 #rail .last { margin-right: 10px; }
+#console [hidden] { display: none; }
 #console .red { --colour: #a5122c; color: #fff; }
 #console .maroon { --colour: #6b1020; color: #fff; }
 #console .amber { --colour: #c98320; }
@@ -95,14 +96,12 @@ label.off { opacity: .4; }
 @media (pointer: coarse) { #keyboard { min-width: 2300px; } #scroller { overflow-x: hidden; } #hint { display: none; } }
 @media (max-width: 700px), (max-height: 500px) {
   main { padding: 10px 10px 20px; gap: 10px; }
-  header { gap: 6px; }
-  h1 { font-size: 20px; }
   button, select { padding: 6px 10px; }
-  #chooser { grid-template-columns: 48px minmax(0, 1fr) 48px; }
+  #chooser { max-width: none; grid-template-columns: 44px minmax(0, 1fr) 44px; } header button, header select { min-height: 40px; }
   #keyboard { height: clamp(130px, 38vh, 230px); }
 }
 footer, #status { color: var(--dim); font-size: 14px; }
-#status { margin: 0; min-height: 1.45em; }
+#status { flex: 1 1 180px; margin: 0; font-size: 13px; line-height: 1.2; }
 a { color: var(--gold); }
 #listen { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; padding: 8px; color: #e8e0c8; font-size: 13px; border-top: 1px solid #533c28; }
 #listen label { display: flex; gap: 6px; align-items: center; }
@@ -124,45 +123,24 @@ a { color: var(--gold); }
 #library #openScore { margin-left:auto; border-color:var(--gold); }
 #player.dragging { outline:2px dashed var(--gold); }
 #player #title { white-space:normal; overflow-wrap:anywhere; }
+%FACES_CSS%
 </style>
 </head>
 <body>
 <main>
 <header>
-  <h1>Open Grand</h1>
-  <button id="phrase">Phrase</button>
-  <button id="run">Glissando</button>
-  <button id="connect">Connect MIDI</button>
-</header>
-<p id="status" role="status">Pick an instrument and play.</p>
 <div id="chooser">
   <button id="previous" aria-label="Previous instrument">‹</button>
   <select id="instrument" aria-label="Instrument"></select>
   <button id="next" aria-label="Next instrument">›</button>
 </div>
-<section id="player" aria-label="Score player">
-  <div id="library" role="group" aria-label="Built-in songs">
-    <b>Play a sequence</b>
-    <button data-song="deck">Deck the Halls</button>
-    <button data-song="carol">Good King Wenceslas</button>
-    <button data-song="voltage">Voltage After Midnight</button>
-    <button data-song="joplinData">The Entertainer</button>
-    <input hidden type="file" id="scoreFile" accept=".mid,.midi,.xml,.musicxml,.wav">
-    <button id="openScore" title="Choose a MIDI or MusicXML score, or drop one onto the player">Open &amp; play file…</button>
-  </div>
-  <strong id="title">The Entertainer · Scott Joplin</strong>
-  <select id="route" aria-label="Parts and keyboard routing">
-    <option value="auto">Both hands</option><option value="right">Right hand</option>
-    <option value="left">Left hand</option><option value="trio">Hands + pedal bass</option>
-    <option value="light">Both hands · lighter bass</option>
-  </select>
-  <button id="play">Play</button><button id="halt">Stop</button>
-  <label>Speed <select id="speed"><option value=".5">50%</option><option value=".75">75%</option><option value="1" selected>100%</option><option value="1.25">125%</option><option value="1.5">150%</option></select></label>
-  <label><input id="repeatScore" type="checkbox"> Loop</label>
-  <div id="timeline"><span id="elapsed">0:00</span><input aria-label="Song position" id="seek" type="range" min="0" step="0.01" value="0"><span id="total"></span></div>
-</section>
+  <p id="status" role="status">Pick an instrument and play.</p>
+  <button id="phrase">Phrase</button>
+  <button id="run">Glissando</button>
+  <button id="connect">Connect MIDI</button>
+</header>
 <section aria-label="Keyboard">
-  <div id="plain"><div id="scroller"><div id="keyboard"></div></div></div>
+  <div id="plain"><div id="scroller"><div id="stage"></div></div></div>
   <div id="console" hidden>
     <div id="top">
       <div id="rail" role="group" aria-label="Stop tabs"></div>
@@ -187,15 +165,37 @@ a { color: var(--gold); }
     <button id="down" aria-label="One octave lower">Octave −</button>
     <button id="up" aria-label="One octave higher">Octave +</button>
     <button id="pedal" aria-pressed="false">Sustain pedal</button>
+    <button id="letters" aria-pressed="false">Show computer keys</button>
     <label id="vibrato" hidden>Vibrato <input type="range" min="0" max="127" value="0"></label>
     <span id="clavinet" hidden><label>Pickups <select><option value="0">Both</option><option value="1">Centre</option><option value="2">Bridge</option><option value="3">Out of phase</option></select></label>
       <label><input type="checkbox" value="8" checked> Brilliant</label> <label><input type="checkbox" value="4" checked> Treble</label>
       <label><input type="checkbox" value="2" checked> Medium</label> <label><input type="checkbox" value="1" checked> Soft</label></span>
-    <p id="hint">Click the keys, lower down for louder, and drag to slide. Or use the letters marked on them, with the space bar as the pedal.</p>
+    <p id="hint">Click the keys, lower down for louder, and drag to slide. You can also play on your computer keyboard: “Show computer keys” shows which keys to press. The space bar is the pedal.</p>
   </div>
 </section>
+<section id="player" aria-label="Score player">
+  <div id="library" role="group" aria-label="Built-in songs">
+    <b>Play a sequence</b>
+    <button data-song="deck">Deck the Halls</button>
+    <button data-song="carol">Good King Wenceslas</button>
+    <button data-song="voltage">Voltage After Midnight</button>
+    <button data-song="joplinData">The Entertainer</button>
+    <input hidden type="file" id="scoreFile" accept=".mid,.midi,.xml,.musicxml,.wav">
+    <button id="openScore" title="Choose a MIDI or MusicXML score, or drop one onto the player">Open &amp; play file…</button>
+  </div>
+  <strong id="title">The Entertainer · Scott Joplin</strong>
+  <select id="route" aria-label="Parts and keyboard routing">
+    <option value="auto">Both hands</option><option value="right">Right hand</option>
+    <option value="left">Left hand</option><option value="trio">Hands + pedal bass</option>
+    <option value="light">Both hands · lighter bass</option>
+  </select>
+  <button id="play">Play</button><button id="halt">Stop</button>
+  <label>Speed <select id="speed"><option value=".5">50%</option><option value=".75">75%</option><option value="1" selected>100%</option><option value="1.25">125%</option><option value="1.5">150%</option></select></label>
+  <label><input id="repeatScore" type="checkbox"> Loop</label>
+  <div id="timeline"><span id="elapsed">0:00</span><input aria-label="Song position" id="seek" type="range" min="0" step="0.01" value="0"><span id="total"></span></div>
+</section>
 <details id="more"><summary>Sound controls</summary><div id="controls"></div></details>
-<footer>Built-in score · <a href="https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=263">The Entertainer</a> by Scott Joplin, Mutopia Project, public domain. MIDI reader · @tonejs/midi 2.0.28 (MIT). Files play locally.<br>Every sound is calculated as you play. Except for the concert grand, the instruments are approximations. Only single notes of the two electric pianos have been compared with recordings of real ones.
+<footer>Built-in score · <a href="https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=263">The Entertainer</a> by Scott Joplin, Mutopia Project, public domain. <a href="https://www.mutopiaproject.org/ftp/MozartWA/KV545/K545-1/">Sonata K. 545</a> by Mozart, set by Alejandro Sierra, Mutopia Project, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>. MIDI reader · @tonejs/midi 2.0.28 (MIT). Files play locally.<br>Every sound is calculated as you play. Except for the concert grand, the instruments are approximations. Only single notes of the two electric pianos have been compared with recordings of real ones.
 Piano engine: <a href="https://github.com/o-zhu/open_grand">Open Grand</a> by Oliver Zhu, by way of <a href="https://github.com/thales77/open-grand-lv2">Open Grand LV2</a> (MIT).
 Its data is adapted from <a href="https://bitklavier.com/the-bitklavier-grand/">The bitKlavier Grand</a>, Princeton University, and the <a href="https://doi.org/10.5281/zenodo.4116247">Open Database of Spatial Room Impulse Responses</a>, Detmold University of Music (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).</footer>
 </main>
@@ -207,11 +207,14 @@ Its data is adapted from <a href="https://bitklavier.com/the-bitklavier-grand/">
 <script id="deck" type="text/plain">%DECK%</script>
 <script id="carol" type="text/plain">%CAROL%</script>
 <script id="voltage" type="text/plain">%VOLTAGE%</script>
+<script id="mozart" type="text/plain">%MOZART%</script>
 <script id="joplinData" type="text/plain">%JOPLIN%</script>
 <script>/* %MIDI_LICENSE% */
 %MIDI_JS%
 </script>
 <script>%SCORE_JS%</script>
+<script>%PSR_JS%
+%FACES_JS%</script>
 <script id="wasm" type="text/plain">%WASM%</script>
 <script id="params" type="text/plain">%PARAMS%</script>
 <script id="worklet" type="text/plain">
@@ -313,17 +316,16 @@ const status = text => $('status').textContent = text;
 // --- Instruments: [name, value of the Instrument control, room %, width %], as in presets.ttl
 const GROUPS = {
   'Pianos': [['Concert Grand', 0, 100, 100], ['Old Upright', 8, 15, 70], ['Honky-Tonk', 9, 15, 70], ['Fortepiano', 12, 30, 100], ['Harpsichord', 30, 45, 100], ['Clavichord', 31, 10, 100], ['Toy Piano', 17, 15, 100]],
-  'Electric pianos': [['Rhodes-Style', 10], ['Wurlitzer-Style', 11], ['Clavinet-Style', 40, 0, 0], ['CP-80-Style', 41, 0, 0]],
-  'Home keyboards': [['PSR-36 Piano', 1], ['PSR-36 Elec. Piano', 4], ['PSR-36 Harpsichord', 5], ['PSR-36 Music Box', 6], ['PSR-36 Vibes', 7],
-    ['PSR-36 Brass', 18], ['PSR-36 Horn', 19], ['PSR-36 Flute', 20], ['PSR-36 Oboe', 21], ['PSR-36 Clarinet', 22], ['PSR-36 Strings', 23],
-    ['PSR-36 Jazz Organ', 24], ['PSR-36 Elec. Guitar', 25], ['PSR-16 Piano', 2], ['Conn Trinidad 553', 3, 25, 100]],
+  'Electric pianos': [['Rhodes Stage 73', 10], ['Wurlitzer 200A', 11], ['Clavinet-Style', 40, 0, 0], ['Yamaha CP-80', 41, 0, 0]],
+  'Home keyboards': [['PSR-36', 1], ['PSR-16', 2]],  // their voices are on the panel. A music program's list has some by name
+  'Conn organs': [['Conn Trinidad 553', 3, 25, 100], ['Conn Theatrette 552', 42, 25, 100], ['Conn Minuet 544', 43, 25, 100]],
   'Harp, guitars and plucked strings': [['Concert Harp', 13, 80, 100], ['Nylon Guitar', 14, 25, 100], ['Steel-String Guitar', 26, 25, 100], ['Ukulele', 29, 20, 100],
-    ['Banjo', 27, 20, 100], ['Koto', 28, 40, 100], ['Upright Bass', 32, 20, 100], ['Pizzicato Strings', 33, 60, 100]],
-  'Bells, bars and struck strings': [['Hammered Dulcimer', 15, 40, 100], ['Marimba', 16, 50, 100], ['Vibraphone', 35, 45, 100], ['Xylophone', 36, 40, 100],
+    ['Banjo', 27, 20, 100], ['Purple Toy Guitar', 44], ['Koto', 28, 40, 100], ['Upright Bass', 32, 20, 100], ['Pizzicato Strings', 33, 60, 100]],
+  'Bells, bars and struck strings': [['Hammered Dulcimer', 15, 40, 100], ['Marimba', 16, 50, 100], ['Vibraphone', 35, 45, 100], ['Xylophone', 36, 40, 100], ["Kids' Xylophone", 45, 15, 100],
     ['Glockenspiel', 37, 50, 100], ['Celesta', 34, 40, 100], ['Kalimba', 38, 25, 100], ['Tubular Bells', 39, 70, 100]],
 };
 // --- Controls: [name, index, min, max, step, start, unit, instruments it affects]
-const LUNE = [0, 8, 9, 12], MODAL = [13, 14, 15, 16, 17, ...Array.from({length: 16}, (_, i) => 26 + i)], CONN = 3, WURLITZER = 11, CLAVINET = 40, ROOMY = [...LUNE, ...MODAL, CONN];
+const LUNE = [0, 8, 9, 12], MODAL = [13, 14, 15, 16, 17, ...Array.from({length: 16}, (_, i) => 26 + i), 45], CONN = 3, CONN_552 = 42, CONN_544 = 43, WURLITZER = 11, CLAVINET = 40, ROOMY = [...LUNE, ...MODAL, CONN, CONN_552, CONN_544], isConn = value => [CONN, CONN_552, CONN_544].includes(value);
 const CONTROLS = [
   ['Output', 0, -36, 12, 1, 0, ' dB'],
   ['Voicing', 1, -1, 1, .05, 0, ''],
@@ -334,8 +336,14 @@ const CONTROLS = [
   ['Touch', 5, ['Balanced', 'Gentle', 'Linear', 'Original'], 0, 0, 0, '', [...ROOMY, 10, 11]],
   ['Quality', 6, ['Eco', 'Balanced', 'Full'], 0, 0, 2, '', LUNE],
 ];
+const ABOUT = {
+  [CONN]: 'Seven of the 553’s tabs are estimates until its manual arrives. ',
+  [CONN_552]: 'Built from the 552’s own service manual. ',
+  [CONN_544]: 'The 552’s sister: the same tabs, with a higher upper keyboard. ',
+};
 const HEARD = {
   10: 'A Rhodes is on the gear list of Daft Punk’s “Discovery”. ',
+  44: 'A toy of 2001. The keys were measured from a recording. The beats and the demo tune are guesses. Rhythm steps through four beats. ',
   11: 'Daft Punk played a Wurlitzer on “Digital Love”. ',
   40: 'Stevie Wonder played a Clavinet on “Superstition”. ',
   41: 'This family of Yamaha electric grands is on Billy Joel’s “My Life” and Keane’s “Somewhere Only We Know”. ',
@@ -350,6 +358,7 @@ function setControl(index, value) {
   input.value = value;
   if (output) output.textContent = value + unit;
   if (index === 2) reverb.value = value;
+  dials[index]?.forEach(show => show(value));
   send({control: [index, value]});
 }
 for (const [name, index, min, max, step, start, unit, affects] of CONTROLS) {
@@ -364,11 +373,12 @@ for (const [name, index, min, max, step, start, unit, affects] of CONTROLS) {
   $('controls').append(label);
 }
 function choose(value, room = 100, width = 100) {
-  if (instrument === CONN && savedSetup) restoreSetup();
+  if (isConn(instrument) && savedSetup) restoreSetup();
   stopScore(true);
+  panel?.stop();
   instrument = value;
   updateSwell();
-  $('instrument').value = value;
+  $('instrument').value = isPsr(value) && value !== 2 ? 1 : value;
   for (const {input, label, affects} of Object.values(inputs)) {
     input.disabled = affects ? !affects.includes(value) : false;
     label.classList.toggle('off', input.disabled);
@@ -377,18 +387,34 @@ function choose(value, room = 100, width = 100) {
   send({control: [10, value]});
   // The new instrument starts silent, so no key may stay lit.
   for (const id in holders) { holders[id].clear(); keys[id]?.classList.remove('on'); }
-  const conn = value === CONN;
+  const conn = isConn(value);
+  if (conn) consoleFor(value);
   $('route').querySelector('option[value="trio"]').disabled = !conn;
   if (!conn && $('route').value === 'trio') $('route').value = 'auto';
   $('console').hidden = !conn;
   $('plain').hidden = $('pedal').hidden = conn;
-  $('vibrato').hidden = value !== WURLITZER;
+  showFace(value, pianoKeys);
+  panel?.sync();
+  $('vibrato').hidden = true;  // the faces have their own knob
   $('clavinet').hidden = value !== CLAVINET;
   if (value === CLAVINET) switches();
   keys = conn ? consoleKeys : pianoKeys;
-  $('hint').textContent = conn ? 'Click the tabs to choose sounds, and the keys to play. Letters play the upper manual. MIDI channel 1 is the upper manual, 2 the lower, 3 the pedals.' : (HEARD[value] ?? '') + HINT;
+  if (!conn) for (const cc of [66, 67]) send({midi: [0xb0, cc, 0]});
+  pedalLamp();
+  $('hint').textContent = conn ? ABOUT[value] + 'Click the tabs to choose sounds, and the keys to play. Your computer keyboard plays the upper manual: “Show computer keys” shows which keys to press. MIDI channel 1 is the upper manual, 2 the lower, 3 the pedals.' : (isPsr(value) ? PSR_HINT : HEARD[value] ?? '') + HINT;
   if (conn) { stops[RHYTHM] = 0; sendStops(); }
+  if (!conn) base = 60;
+  fit();
   octave(0);
+}
+// The whole instrument is in the window. A phone is too small for that: there it scrolls.
+function fit() {
+  const e = $(isConn(instrument) ? 'console' : 'stage'), style = e.style;
+  style.width = style.zoom = '';
+  if (innerWidth < 700 || innerHeight < 480) return;
+  const {width, height, top} = e.getBoundingClientRect(), room = innerHeight - top - scrollY - 12;
+  const zoom = Math.max(.6, Math.min(isPsr(instrument) ? 1.25 : 1, e.closest('section').clientWidth / width, room / height));
+  if (zoom !== 1) Object.assign(style, {width: width + 'px', margin: '0 auto', zoom});
 }
 for (const [label, list] of Object.entries(GROUPS))
   $('instrument').append(make('optgroup', {label}, ...list.map(([text, value]) => make('option', {text, value}))));
@@ -409,7 +435,7 @@ addEventListener('keydown', () => byPointer = false, true);
 // --- Audio. Browsers only allow sound after a click or key press.
 let context, node, starting, swellGain;
 function updateSwell() {
-  const amount = instrument === CONN ? +$('swell').value / 127 : 1;
+  const amount = isConn(instrument) ? +$('swell').value / 127 : 1;
   if (swellGain) swellGain.gain.setTargetAtTime(amount * amount, context.currentTime, .015);
 }
 $('swell').oninput = updateSwell;
@@ -417,7 +443,14 @@ const LOADING = 'Loading the sound engine…';
 const waiting = [];
 function send(message) { if (node) node.port.postMessage(message); else if (starting) waiting.push(message); }
 const bytes = id => Uint8Array.from(atob($(id).textContent), c => c.charCodeAt(0)).buffer;
+const HOST = window.__JUCE__?.backend;  // set when this page is the plugin's window. The plugin makes the sound
+let quiet = false;  // while showing what the plugin already knows
+if (HOST) {
+  document.documentElement.classList.add('in-daw');
+  node = {port: {postMessage: message => { if (!quiet && (message.midi || message.control)) HOST.emitEvent('play', message); }}};
+}
 function start() {
+  if (HOST) return;
   if (context?.state === 'suspended') context.resume();
   return starting ??= (async () => {
     status(LOADING);
@@ -453,7 +486,8 @@ function start() {
     node = created;
     for (const [index, value] of Object.entries(values)) send({control: [+index, value]});
     send({control: [10, instrument]});
-    if (instrument === CONN) sendStops();
+    if (isConn(instrument)) sendStops();
+    panel?.sync();
     waiting.splice(0).forEach(send);
     if ($('status').textContent === LOADING) status('');
   })().catch(error => {
@@ -474,24 +508,25 @@ let keys = pianoKeys;
 function light(key, on, source) {
   const set = holders[key] ??= new Set();
   on ? set.add(source) : set.delete(source);
-  keys[key]?.classList.toggle('on', set.size > 0);
-  return set.size;
+  for (const e of [keys[key], keys[key]?.twin, keys[key]?.wire]) e?.classList.toggle('on', set.size > 0);
+  return set.size - set.has('host');  // the plugin only repeats what others play
 }
 function note(key, velocity, source) {
   const channel = key >> 8, pitch = key & 255;
   if (pitch < 21 || pitch > 108) return;
-  if (velocity) { start(); light(key, true, source); send({midi: [0x90 | channel, pitch, velocity]}); }
-  else if (holders[key]?.has(source) && !light(key, false, source)) send({midi: [0x80 | channel, pitch, 0]});
+  if (velocity) { start(); light(key, true, source); if (!panel?.play(key, velocity)) send({midi: [0x90 | channel, pitch, velocity]}); }
+  else if (holders[key]?.has(source) && !light(key, false, source) && !panel?.release(key)) send({midi: [0x80 | channel, pitch, 0]});
 }
 let pedalDown = false;
+function pedalLamp() { for (const e of [$('pedal'), ...document.querySelectorAll('.foot[data-cc="64"]')]) e.setAttribute('aria-pressed', pedalDown); }
 function pedal(value) {
   pedalDown = value > 63;
-  $('pedal').setAttribute('aria-pressed', pedalDown);
+  pedalLamp();
   start();
   send({midi: [0xb0, 64, value]});
 }
 $('pedal').onclick = () => pedal(pedalDown ? 0 : 127);
-function vibrato(value) { $('vibrato').lastElementChild.value = value; send({midi: [0xb0, 1, value]}); }
+function vibrato(value) { $('vibrato').lastElementChild.value = value; dials.vibrato?.forEach(show => show(value)); start(); send({midi: [0xb0, 1, value]}); }
 $('vibrato').oninput = event => vibrato(+event.target.value);
 // The Clavinet's switches act on the next notes. With all four tone switches off it is silent, like the real one.
 function switches() {
@@ -502,31 +537,45 @@ function switches() {
 $('clavinet').onchange = switches;
 
 // --- The keyboard on the page
-const isBlack = key => [1, 3, 6, 8, 10].includes(key % 12);
-function keyboard(place, map, first, last, manual = 0) {
+// On real keys the sharps of a group stand apart from the middle: by how much, in white keys.
+const SPREAD = {1: -.1, 3: .1, 6: -.14, 8: 0, 10: .14};
+function keyboard(place, map, first, last, manual = 0, spread = false) {
   let count = 0, white = 0;
   for (let key = first; key <= last; key++) count += !isBlack(key);
   for (let key = first; key <= last; key++) {
     const black = isBlack(key), e = map[manual + key] = make('div', {className: 'key ' + (black ? 'black' : 'white')}, make('span'));
     e.dataset.key = manual + key;
-    e.style.left = (black ? white - .3 : white) * 100 / count + '%';
+    e.style.left = (black ? white - .3 + (spread ? SPREAD[key % 12] : 0) : white) * 100 / count + '%';
     e.style.width = (black ? .6 : 1) * 100 / count + '%';
     if (!black) white++;
     place.append(e);
   }
   place.addEventListener('pointerdown', press);
 }
-const pointers = new Map();
+const pointers = new Map();  // what each finger or the mouse is on: {e, key}
+// A plucked string rings on until it is plucked again.
+const ringing = {};
+function pluckString(e, velocity) {
+  const string = e.dataset.string, source = 'string' + string, old = ringing[string];
+  if (old) { clearTimeout(old.timer); note(old.key, 0, source); old.e.classList.remove('on'); old.e.wire?.classList.remove('on'); }
+  const now = ringing[string] = {e, key: +e.dataset.key};
+  note(now.key, velocity, source);
+  e.classList.add('on');
+  e.wire?.classList.add('on');
+  now.timer = setTimeout(() => { note(now.key, 0, source); e.classList.remove('on'); e.wire?.classList.remove('on'); delete ringing[string]; }, 2500);
+}
 function pointAt(event) {
-  const e = document.elementFromPoint(event.clientX, event.clientY)?.closest('.key'), key = e ? +e.dataset.key : null;
-  const old = pointers.get(event.pointerId);
-  if (key === old) return;
-  if (old != null) note(old, 0, 'p' + event.pointerId);
-  pointers.set(event.pointerId, key);
-  if (key !== null) {
-    const box = e.getBoundingClientRect();
-    note(key, Math.round(45 + 75 * Math.min(1, (event.clientY - box.top) / box.height)), 'p' + event.pointerId);
-  }
+  const e = document.elementFromPoint(event.clientX, event.clientY)?.closest('.key') ?? null, old = pointers.get(event.pointerId);
+  if (old && e === old.e) return;
+  lift(event);
+  const key = e ? +e.dataset.key : null;
+  pointers.set(event.pointerId, {e, key});
+  if (!e) return;
+  const box = e.getBoundingClientRect(), velocity = Math.round(45 + 75 * Math.min(1, (event.clientY - box.top) / box.height));
+  if (e.dataset.string) return pluckString(e, 90);
+  note(key, velocity, 'p' + event.pointerId);
+  e.classList.add('on');  // also where another string of the same pitch has the light
+  e.wire?.classList.add('on');
 }
 function press(event) {
   if (event.button) return;
@@ -535,12 +584,10 @@ function press(event) {
   document.activeElement?.blur();
   pointAt(event);
 }
-keyboard($('keyboard'), pianoKeys, 21, 108);
 
 $('logo').onclick = () => $('memory').showModal();
 
-// --- The Conn Trinidad 553. Layout and colours follow a photograph. See src/organ.h for the names.
-keyboard($('solo').firstChild, consoleKeys, 48, 89);
+// --- The Conns. Layout and colours follow a photograph of a 553. docs/conn-sources.md has the tabs of each.
 keyboard($('accompaniment').firstChild, consoleKeys, 41, 84, LOWER);
 keyboard($('pedals'), consoleKeys, 36, 48, PEDALS);
 const stops = {}, showStop = {}, RHYTHM = 3, TEMPO = 9, MODIFIER = 82;  // by MIDI controller number
@@ -572,17 +619,28 @@ const TABS = [
   [[90, 'red', 'Brass\nTrpt\n8', "Solo Brass Trumpet 8'"], [102, 'red', 'Clar\n8', "Solo Clarinet 8'"], [103, 'cream', 'Horn\nDiap\n8', "Solo Horn Diapason 8'"], [104, 'amber', 'Viole\n8', "Solo Viole d'Orchestre 8'"], [105, 'amber', 'Soft\nstr\n8', "Solo Soft String 8'"], [106, 'red', 'Vox\n8', "Solo Vox Humana 8'"], [107, 'black', 'Solo\nsolo\n16', "Solo to Solo 16'"], [108, 'black', 'Uni\noff', 'Solo Unison Off'], [109, 'black', 'Solo\nsolo\n4', "Solo to Solo 4'"], [110, 'maroon', 'Kin\n8', "Solo Kinura 8'"]],
   ['16', '8', '5⅓', '4', '2⅔', '2', '1⅗', '1'].map((size, i) => [111 + i, 'cream', (size === '2⅔' ? 'Naz\n' : 'Tibia\n') + size, `Solo ${size === '2⅔' ? 'Nazard' : 'Tibia'} ${size}'`]),
 ];
-{
+const CHIME = 83, estimates = [102, 110, 113, 117, 118, 21, 31];  // tabs only on the older organs, and only on the 553
+TABS.at(-1).push([CHIME, 'trem', 'Chime\nharm', 'Chime Harmonic: long sustain, no tremolo']);
+for (const [cc, colour, text, name] of TABS.flat()) $('rail').append(toggle(cc, 'tab ' + colour, text, name));
+function consoleFor(value) {
+  // The upper keyboard of the 544 lies higher
+  for (let key = 0; key < LOWER; key++) delete consoleKeys[key];
+  $('solo').replaceChildren(make('div'));
+  keyboard($('solo').firstChild, consoleKeys, ...(value === CONN_544 ? [53, 96] : [48, 89]));
+  $('voiceTest').parentElement.hidden = $('hear').hidden = $('restore').hidden = value !== CONN;
+  const groups = TABS.map(group => group.filter(([cc]) => value === CONN ? cc !== CHIME : !estimates.includes(cc)));
+  for (const e of $('rail').children) e.hidden = true;
   // Places on the horseshoe, in hundredths of its width: an arc of a circle with a gap after each group.
-  const radius = 77.7, gap = .7, slots = TABS.flat().length + gap * (TABS.length - 1);
+  const radius = 77.7, gap = .7, slots = groups.flat().length + gap * (groups.length - 1);
   let slot = .5;
-  for (const group of TABS) {
-    group.forEach(([cc, colour, text, name], i) => {
-      const e = toggle(cc, 'tab ' + colour + (i === group.length - 1 ? ' last' : ''), text, name), turn = (slot++ / slots - .5) * 1.3;
+  for (const group of groups) {
+    group.forEach(([cc], i) => {
+      const e = $('rail').children[TABS.flat().findIndex(tab => tab[0] === cc)], turn = (slot++ / slots - .5) * 1.3;
       e.style.setProperty('--x', 48.9 + radius * Math.sin(turn) + 'cqw');
       e.style.setProperty('--y', radius * (1 - Math.cos(turn)) + 'cqw');
       e.style.setProperty('--turn', turn + 'rad');
-      $('rail').append(e);
+      e.classList.toggle('last', i === group.length - 1);
+      e.hidden = false;
     });
     slot += gap;
   }
@@ -613,7 +671,6 @@ const REGISTRATIONS = {
 function register(name) { for (const cc of [...TABS.flat().map(tab => tab[0]), 70, 71, 72, 73, 74, 75, 76, 77]) stops[cc] = REGISTRATIONS[name].includes(cc) ? 127 : 0; }
 register('Theatre');
 // Compare estimates at the same pitches, with no room, modulation or other stops.
-const estimates = [102, 110, 113, 117, 118, 21];
 for (const cc of estimates) {
   const name = TABS.flat().find(tab => tab[0] === cc)[3];
   $('voiceTest').append(make('option', {text: name, value: cc}));
@@ -640,7 +697,7 @@ $('hear').onclick = () => {
   setControl(1, 0);
   setControl(2, 0);
   sendStops();
-  const notes = cc === 21 ? [36, 41, 43, 48].map(k => k + PEDALS) : [48, 53, 60, 65, 72, 77, 84];
+  const notes = cc === 21 ? [36, 41, 43, 48].map(k => k + PEDALS) : cc === 31 ? [41, 48, 53, 60, 65, 72].map(k => k + LOWER) : [48, 53, 60, 65, 72, 77, 84];
   perform(notes.map((key, i) => [150 + 750 * i, key, 90, 590]));
   status('Isolated stop. Restore setup returns to your original registration and room.');
   $('hear').focus();
@@ -650,9 +707,11 @@ $('pistons').append(...choice(MODIFIER, 'piston', [['Normal', 0, 'Normal'], ['No
 
 addEventListener('pointermove', event => { if (pointers.has(event.pointerId)) pointAt(event); });
 function lift(event) {
-  const key = pointers.get(event.pointerId);
-  if (key != null) note(key, 0, 'p' + event.pointerId);
+  const {e, key} = pointers.get(event.pointerId) ?? {};
   pointers.delete(event.pointerId);
+  if (!e || e.dataset.string) return;
+  note(key, 0, 'p' + event.pointerId);
+  if (keys[key] !== e || !holders[key]?.size) { e.classList.remove('on'); e.wire?.classList.remove('on'); }
 }
 addEventListener('pointerup', lift);
 addEventListener('pointercancel', lift);
@@ -662,17 +721,20 @@ const CODES = ['KeyA', 'KeyW', 'KeyS', 'KeyE', 'KeyD', 'KeyF', 'KeyT', 'KeyG', '
 const typed = new Map();
 let base = 60;
 function octave(by) {
-  base = instrument === CONN ? Math.min(72, Math.max(48, base + by)) : Math.min(84, Math.max(24, base + by));
+  base = isConn(instrument) ? Math.min(72, Math.max(instrument === CONN_544 ? 60 : 48, base + by)) : Math.min(Math.max(12 * Math.floor((face.last - 7) / 12), 12 * Math.ceil(face.first / 12)), Math.max(12 * Math.floor(face.first / 12), base + by));
   for (const e of Object.values(keys)) e.firstChild.textContent = '';
   CODES.forEach((code, i) => { if (keys[base + i]) keys[base + i].firstChild.textContent = code === 'Semicolon' ? ';' : code.slice(3); });
   const show = (box, first) => {
-    const from = keys[first].offsetLeft, range = keys[first + 16].offsetLeft + keys[first + 16].offsetWidth - from;
-    box.scrollLeft = from - Math.max(0, (box.clientWidth - range) / 2);
+    const shown = Array.from({length: 17}, (_, i) => keys[first + i]?.getBoundingClientRect()).filter(Boolean);
+    if (!shown.length) return;
+    const left = Math.min(...shown.map(b => b.left)), right = Math.max(...shown.map(b => b.right));
+    box.scrollLeft += (left + right) / 2 - box.getBoundingClientRect().left - box.clientWidth / 2;
   };
-  if (instrument !== CONN) return show($('scroller'), base);
+  if (!isConn(instrument)) return show($('scroller'), base);
   show($('solo'), base);
   show($('accompaniment'), LOWER + Math.max(48, base - 12));
 }
+$('letters').onclick = () => $('letters').setAttribute('aria-pressed', document.documentElement.classList.toggle('letters'));
 $('down').onclick = () => octave(-12);
 $('up').onclick = () => octave(12);
 addEventListener('keydown', event => {
@@ -710,12 +772,13 @@ $('connect').onclick = async () => {
     const listen = () => {
       for (const input of access.inputs.values()) input.onmidimessage = ({data: [a, b, c]}) => {
         const type = a & 0xf0;
-        const manual = instrument === CONN && (a & 15) < 3 ? (a & 15) << 8 : 0;
+        const manual = isConn(instrument) && (a & 15) < 3 ? (a & 15) << 8 : 0;
         if (type === 0x90 || type === 0x80) note(manual + b, type === 0x90 ? c : 0, 'midi' + input.id);
-        else if (type === 0xb0 && instrument === CONN && b === 11) { $('swell').value = c; updateSwell(); }
-        else if (type === 0xb0 && instrument === CONN && showStop[b]) setStop(b, c);
+        else if (type === 0xb0 && isConn(instrument) && b === 11) { $('swell').value = c; updateSwell(); }
+        else if (type === 0xb0 && isConn(instrument) && showStop[b]) setStop(b, c);
         else if (type === 0xb0 && b === 64) pedal(c);
         else if (type === 0xb0 && b === 1) vibrato(c);
+        else if (type === 0xe0) send({midi: [0xe0, b, c]});
         else if (type === 0xb0 && (b === 66 || b === 67)) send({midi: [0xb0, b, c]});
       };
       const names = [...access.inputs.values()].filter(i => i.state === 'connected').map(i => i.name);
@@ -735,7 +798,7 @@ function perform(notes) {
   send({song: events, speed:1});
 }
 $('phrase').onclick = () => {
-  if (instrument === CONN) {  // melody above, chords below, bass on the pedals
+  if (isConn(instrument)) {  // melody above, chords below, bass on the pedals
     const melody = [[0, 76, 2], [2, 74, 1], [3, 72, 1], [4, 76, 2], [6, 79, 2], [8, 81, 2], [10, 79, 1], [11, 77, 1], [12, 76, 1], [13, 74, 1], [14, 71, 2], [16, 72, 4]];
     const bars = [[36, 60, 64, 67], [45, 60, 64, 69], [41, 60, 65, 69], [43, 59, 65, 67], [36, 60, 64, 67]], beat = 330;
     return perform([...melody.map(([at, key, length]) => [100 + at * beat, key, 90, length * beat - 30]),
@@ -807,15 +870,15 @@ function playScore() {
     if (builtin && ((mode==='right' && channel!==0) || (mode==='left' && channel!==1))) continue;
     let ch = builtin ? channel : mode==='left' ? (channel<=2 ? channel : 0) : mode==='auto' ? 0 : +(pitch<60);
     let k = pitch;
-    if (instrument!==CONN) ch = 0;
+    if (!isConn(instrument)) ch = 0;
     else if (mode==='trio' && ch===1 && k<48) { ch=2; while (k<36) k+=12; }
     events.push([at,144|ch,k,v],[at+length,128|ch,k,0]);
   }
   const song = scheduleScore(events);
   if (position>=duration) moveScore(0);
   start();
-  if (instrument===CONN && scoreControls) returnStops ??= {...stops};
-  else if (instrument===CONN && stops[RHYTHM]) setStop(RHYTHM,0);
+  if (isConn(instrument) && scoreControls) returnStops ??= {...stops};
+  else if (isConn(instrument) && stops[RHYTHM]) setStop(RHYTHM,0);
   send({song:returnStops ? addRegistration(song,scoreControls) : song, duration, position, serial:++serial, speed:+$('speed').value, loop:$('repeatScore').checked});
   setPlaying(true);
 }
@@ -833,7 +896,7 @@ function startSequence(id, message='') {
   const button=songButtons.find(b=>b.dataset.song===id);
   if (id==='joplinData') loadRag();
   else {
-    if (instrument!==CONN) choose(CONN,25);
+    if (!isConn(instrument)) choose(CONN,25);
     loadScore(readMidi(bytes(id)),button.textContent,false);
   }
   markSong(id);
@@ -903,10 +966,32 @@ $('rhythm').append(make('button',{id:'rag',className:'rocker',textContent:'The E
 }}));
 loadRag();
 const HINT = $('hint').textContent;
+quiet = !!HOST;
 if (location.hash === '#conn' || location.pathname.endsWith('/Conn-553.html')) choose(CONN, 25);
 else choose(0);
 if (matchMedia('(pointer: coarse)').matches) setControl(6, 1);  // phones and tablets have less power to spare
-addEventListener('resize', () => octave(0));
+if (HOST) {
+  const quietly = change => { quiet = true; try { change(); } finally { quiet = false; } };
+  HOST.addEventListener('controls', list => quietly(() => {
+    const chosen = list.find(([index]) => index === 10);
+    if (chosen && chosen[1] !== instrument) choose(chosen[1], values[2], values[3]);
+    for (const [index, value] of list) if (index !== 10 && inputs[index]) setControl(index, Math.round(value * 100) / 100);
+    if (chosen) for (const cc in stops) if (+cc !== RHYTHM) showStop[cc](stops[cc]);
+  }));
+  HOST.addEventListener('tabs', list => quietly(() => {
+    for (const [cc, value] of list) {
+      panel?.restore(cc, value);
+      if (showStop[cc]) { stops[cc] = value; showStop[cc](value); }
+      dials['cc' + cc]?.forEach(show => show(value));
+      if (cc === 16) $('clavinet').querySelector('select').value = value >> 5;
+      if (cc === 17) for (const e of $('clavinet').querySelectorAll('input')) e.checked = !!(value >> 3 & e.value);
+    }
+  }));
+  HOST.addEventListener('notes', list => { for (const [channel, key, on] of list) if (!panel || channel < 13) light((isConn(instrument) && channel < 3 ? channel << 8 : 0) | key, on, 'host'); });
+  quiet = false;
+  HOST.emitEvent('hello', {});
+}
+addEventListener('resize', () => { fit(); octave(0); });
 $('more').open = innerWidth > 700 && innerHeight > 700;
 </script>
 </body>
